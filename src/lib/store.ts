@@ -3,7 +3,8 @@ import { daysUntilPlanExpiry, formatVNDate, isPlanExpired, isPlanExpiringSoon } 
 import { studioSettings } from "./mock";
 import { getPlanById } from "./plans";
 import { isTemplateId } from "./catalog";
-import { makeVariants, squareJpeg } from "./media";
+import { codeTemplateCards, type InvitationTemplateCard } from "./invitation-catalog";
+import { makeVariants, portraitJpeg, squareJpeg } from "./media";
 import { daysUntil, parseISODate, toISODate } from "./format";
 import { toast } from "./overlay";
 import type {
@@ -129,8 +130,11 @@ const now = () => new Date().toISOString();
 
 export function applyBrand(settings?: Partial<StudioSettings> | null) {
   const root = document.documentElement;
-  root.style.setProperty("--brand-primary", settings?.primaryColor || "#7552F6");
-  root.style.setProperty("--brand-secondary", settings?.secondaryColor || "#C94DEB");
+  const primary = settings?.primaryColor || "#7552F6";
+  const secondary = settings?.secondaryColor || "#C94DEB";
+  root.style.setProperty("--brand-primary", primary);
+  root.style.setProperty("--brand-secondary", secondary);
+  root.style.setProperty("--brand-gradient", `linear-gradient(135deg, ${primary}, ${secondary})`);
 }
 
 /* ---------- Session ---------- */
@@ -194,6 +198,14 @@ export function currentUser(): User | null {
 export function currentStudio(): Studio | null {
   const id = state.session?.studioId;
   return id ? state.studios.find((item) => item.studio.id === id)?.studio || null : null;
+}
+
+export function studioBySlug(slug: string): Studio | null {
+  if (!slug) return currentStudio();
+  const found = state.studios.find((item) => item.studio.slug === slug)?.studio;
+  if (found) return found;
+  const active = currentStudio();
+  return active?.slug === slug ? active : null;
 }
 
 function currentStudioId(): string {
@@ -1245,6 +1257,68 @@ export function getPlatformBankConfig(): PlatformBank {
 
 export function listPlatformPayments(): PlatformPaymentRequest[] {
   return platformPayments;
+}
+
+let studioTemplates: InvitationTemplateCard[] | null = null;
+
+export function studioTemplateList(): InvitationTemplateCard[] {
+  return studioTemplates || codeTemplateCards();
+}
+
+export async function loadStudioTemplates(): Promise<InvitationTemplateCard[]> {
+  try {
+    const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/invitation-templates");
+    studioTemplates = templates;
+  } catch (error) {
+    toast(errorMessage(error, "Không tải được danh sách mẫu thiệp."), "error");
+  }
+  emit();
+  return studioTemplateList();
+}
+
+export async function loadPlatformTemplates(): Promise<InvitationTemplateCard[]> {
+  const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/platform/invitation-templates");
+  return templates;
+}
+
+export async function savePlatformTemplate(id: string, input: Pick<InvitationTemplateCard, "name" | "tagline" | "description" | "featured" | "enabled">): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  try {
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}`, { method: "PUT", body: input });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function orderPlatformTemplates(ids: string[]): Promise<Outcome<{ templates: InvitationTemplateCard[] }>> {
+  try {
+    const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/platform/invitation-templates/order", { method: "PUT", body: { ids } });
+    return { ok: true, templates };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function changeTemplateCover(id: string, file: File): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  const photo = await portraitJpeg(file);
+  if (!photo) return { ok: false, error: "Không đọc được ảnh này. Hãy chọn ảnh JPG, PNG hoặc WEBP." };
+  try {
+    const intent = await api<{ key: string; uploadUrl: string }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { body: {} });
+    await withRetry(() => uploadFile(intent.uploadUrl, photo));
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { method: "PUT", body: { key: intent.key } });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Chưa đổi được ảnh đại diện. Vui lòng thử lại.") };
+  }
+}
+
+export async function removeTemplateCover(id: string): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  try {
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { method: "PUT", body: { key: "" } });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 export async function savePlatformBank(input: PlatformBank): Promise<Outcome<{ bank: PlatformBank }>> {

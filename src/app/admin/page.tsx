@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { expiryPhrase, formatBytes, formatDate, occasionLabel, plural } from "@/lib/format";
 import { coverSrc } from "@/lib/media";
 import { effectiveStatus, getAlbums, getExpiring, getMonthlyStats, getOverview, getSession } from "@/lib/store";
+import { statTone } from "@/lib/semantic-ui";
 import { ui } from "@/lib/ui";
 import { useStore, useTitle } from "@/lib/use-store";
 
@@ -33,7 +34,7 @@ export default function DashboardPage() {
       note: `${overview.current.albums} album tạo trong tháng này`,
       icon: "images",
       href: "/admin/albums",
-      tone: "bg-violet-100 text-violet-600",
+      tone: statTone.violet,
     },
     {
       label: "Tổng số ảnh",
@@ -41,7 +42,7 @@ export default function DashboardPage() {
       note: `${overview.current.photos.toLocaleString("vi-VN")} ảnh thêm trong tháng này`,
       icon: "image",
       href: "/admin/albums",
-      tone: "bg-sky-100 text-sky-600",
+      tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
     },
     {
       label: "Dung lượng đã dùng",
@@ -49,7 +50,7 @@ export default function DashboardPage() {
       note: `Còn trống ${formatBytes(overview.storage.available)}`,
       icon: "hard-drive",
       href: "/admin/storage",
-      tone: "bg-amber-100 text-amber-600",
+      tone: statTone.amber,
     },
     {
       label: "Album đã xuất bản",
@@ -57,7 +58,7 @@ export default function DashboardPage() {
       note: "Khách hàng đang xem được",
       icon: "circle-check",
       href: "/admin/albums?status=published",
-      tone: "bg-emerald-100 text-emerald-600",
+      tone: statTone.emerald,
     },
   ];
 

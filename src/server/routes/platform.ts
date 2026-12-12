@@ -21,7 +21,9 @@ import {
   type Usage,
   type UserRow,
 } from "../data";
+import { listInvitationTemplates, orderInvitationTemplates, saveInvitationTemplate, setInvitationTemplateCover } from "../invitation-templates";
 import { EMAIL_RE, planConflict, slugify, str, studioSlugError } from "../rules";
+import { deleteObjects, isImageObject, isValidKey, objectSize, presignUpload } from "../storage";
 
 export const platformRoutes = new Hono<AppEnv>();
 
@@ -213,6 +215,69 @@ platformRoutes.post("/platform/payments/:id/approve", async (c) => {
       warning,
     });
   });
+});
+
+const COVER_KEY = /^platform\/templates\/[a-z0-9-]+\/cover-cov_[A-Za-z0-9]+\.jpg$/;
+const MAX_COVER_BYTES = 2 * 1024 * 1024;
+
+platformRoutes.get("/platform/invitation-templates", async (c) => {
+  const templates = await asSystem((tx) => listInvitationTemplates(tx, false));
+  return c.json({ templates });
+});
+
+platformRoutes.put("/platform/invitation-templates/order", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const ids = Array.isArray(body.ids) ? body.ids.map((id: unknown) => str(id, 40)).filter(Boolean) : [];
+  if (!ids.length) return c.json({ error: "Thiếu thứ tự mẫu thiệp." }, 422);
+  const templates = await asSystem((tx) => orderInvitationTemplates(tx, ids));
+  return c.json({ templates });
+});
+
+platformRoutes.put("/platform/invitation-templates/:id", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const name = str(body.name, 80);
+  if (!name) return c.json({ error: "Vui lòng nhập tên mẫu." }, 422);
+  const template = await asSystem((tx) =>
+    saveInvitationTemplate(tx, c.req.param("id"), {
+      name,
+      tagline: str(body.tagline, 120),
+      description: str(body.description, 400),
+      featured: Boolean(body.featured),
+      enabled: body.enabled !== false,
+    }),
+  );
+  if (!template) return c.json({ error: "Không có mẫu thiệp này." }, 404);
+  return c.json({ template });
+});
+
+platformRoutes.post("/platform/invitation-templates/:id/cover", async (c) => {
+  const id = c.req.param("id");
+  const key = `platform/templates/${id}/cover-${newId("cov")}.jpg`;
+  if (!COVER_KEY.test(key)) return c.json({ error: "Không có mẫu thiệp này." }, 404);
+  return c.json({ key, uploadUrl: await presignUpload(key) });
+});
+
+platformRoutes.put("/platform/invitation-templates/:id/cover", async (c) => {
+  const id = c.req.param("id");
+  const { key: sent } = await c.req.json().catch(() => ({}));
+  const key = String(sent || "");
+  if (key && (!isValidKey(key) || !COVER_KEY.test(key) || !key.startsWith(`platform/templates/${id}/`))) {
+    return c.json({ error: "Ảnh đại diện không hợp lệ." }, 422);
+  }
+  if (key) {
+    const size = await objectSize(key);
+    if (size == null || size <= 0) return c.json({ error: "Không tìm thấy ảnh vừa tải lên." }, 422);
+    if (size > MAX_COVER_BYTES || !(await isImageObject(key))) {
+      await deleteObjects([key]);
+      return c.json({ error: "Tệp này không phải ảnh hợp lệ." }, 422);
+    }
+  }
+  const previous = await asSystem((tx) => setInvitationTemplateCover(tx, id, key));
+  if (previous == null) return c.json({ error: "Không có mẫu thiệp này." }, 404);
+  if (previous) await deleteObjects([previous]);
+  const templates = await asSystem((tx) => listInvitationTemplates(tx, false));
+  const template = templates.find((item) => item.id === id);
+  return c.json({ template });
 });
 
 platformRoutes.post("/platform/payments/:id/reject", async (c) => {

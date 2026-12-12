@@ -4,7 +4,9 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthHero, HERO } from "@/components/auth/AuthHero";
+import { AuthMethodDivider, SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { useGuestGuard } from "@/components/auth/useGuestGuard";
+import { ColorModeToggle } from "@/components/shell/ColorModeToggle";
 import { Icon } from "@/components/ui/Icon";
 import { LogoLockup } from "@/components/ui/Logo";
 import { cn } from "@/lib/format";
@@ -67,10 +69,13 @@ export default function LoginForm({ demo = false }: { demo?: boolean }) {
     <div className="min-h-screen lg:grid lg:grid-cols-2">
       <AuthHero title="Nền tảng giao album ảnh cho mọi studio." />
       <section className="relative flex min-h-screen items-center justify-center px-5 py-12">
+        <div className="absolute right-5 top-5 z-10 lg:right-8 lg:top-8">
+          <ColorModeToggle />
+        </div>
         <div className="absolute inset-0 lg:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={HERO} alt="" className="h-full w-full object-cover opacity-25" />
-          <div className="absolute inset-0 bg-white/82"></div>
+          <div className="absolute inset-0 bg-surface/82"></div>
         </div>
         <div className="relative w-full max-w-[420px]">
           <div className="lg:hidden">
@@ -79,11 +84,14 @@ export default function LoginForm({ demo = false }: { demo?: boolean }) {
           <h1 className="mt-8 text-[32px] font-semibold tracking-tight lg:mt-0">Chào mừng trở lại</h1>
           <p className="mt-2 text-sm text-mist">Đăng nhập vào studio của bạn.</p>
           {suspended && (
-            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <p className="mt-5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100">
               Studio của bạn đang bị tạm khóa. Vui lòng liên hệ PICORA để được hỗ trợ.
             </p>
           )}
-          <form id="login-form" className="mt-8 space-y-4" onSubmit={submit}>
+          <div className="mt-8">
+            <SocialLoginButtons />
+            <AuthMethodDivider />
+            <form id="login-form" className="space-y-4" onSubmit={submit}>
             <label className="block">
               <span className={ui.label}>Email</span>
               <input
@@ -134,7 +142,8 @@ export default function LoginForm({ demo = false }: { demo?: boolean }) {
             <button type="submit" disabled={busy} className={`${ui.primary} h-11 w-full`}>
               {busy ? "Đang đăng nhập..." : "Đăng nhập"}
             </button>
-          </form>
+            </form>
+          </div>
           <p className="mt-6 text-center text-sm text-mist">
             Chưa có studio?{" "}
             <Link href="/signup" className="font-semibold text-primary">
@@ -142,7 +151,7 @@ export default function LoginForm({ demo = false }: { demo?: boolean }) {
             </Link>
           </p>
           {demo && (
-            <div className="mt-8 rounded-2xl border border-line bg-white/80 p-4">
+            <div className="mt-8 rounded-2xl border border-line bg-surface/80 p-4">
               <p className="text-xs font-semibold text-ink">Tài khoản demo · mật khẩu 123456</p>
               <ul className="mt-2 space-y-1">
                 {DEMO_ACCOUNTS.map((account) => (

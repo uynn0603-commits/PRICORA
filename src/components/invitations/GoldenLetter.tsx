@@ -203,8 +203,8 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: Photo[]; index:
   );
 }
 
-export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBrand, preview = false }: InvitationViewProps) {
-  const [phase, setPhase] = useState<"sealed" | "opening" | "open">("sealed");
+export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBrand, preview = false, catalogPreview = false }: InvitationViewProps) {
+  const [phase, setPhase] = useState<"sealed" | "opening" | "open">(catalogPreview ? "open" : "sealed");
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const letterRef = useRef<HTMLElement>(null);
   const names = namesOf(invitation.groomName, invitation.brideName);

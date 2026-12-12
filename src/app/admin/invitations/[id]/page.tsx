@@ -12,8 +12,8 @@ import { copyText } from "@/lib/clipboard";
 import { applyTraditionalMirror, contentFromLegacy, contentPhotoIds, emptyContent, fieldErrors, isBlankContent, normalizeContent, TRADITIONAL_TEMPLATE_ID, type InvitationDraft } from "@/lib/invitation-content";
 import { photoSrc } from "@/lib/media";
 import { toast } from "@/lib/overlay";
-import { INVITATION_TEMPLATES } from "@/lib/invitation-catalog";
-import { currentStudio, getAlbum, getAlbums, getPlan, invitationList, invitationUrl, invitationsLoaded, loadInvitations, saveInvitation } from "@/lib/store";
+import { getInvitationTemplate, isInvitationTemplateId } from "@/lib/invitation-catalog";
+import { currentStudio, getAlbum, getAlbums, getPlan, invitationList, invitationUrl, invitationsLoaded, loadInvitations, loadStudioTemplates, saveInvitation, studioTemplateList } from "@/lib/store";
 import type { InvitationStatus } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import { useStore, useTitle } from "@/lib/use-store";
@@ -63,7 +63,7 @@ function InvitationPreviewModal({ onClose, children }: { onClose: () => void; ch
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 sm:items-center sm:p-6" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="invitation-preview-title" className="flex h-[100dvh] w-full max-w-[640px] flex-col overflow-hidden bg-white shadow-2xl sm:h-[min(920px,92dvh)] sm:rounded-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="invitation-preview-title" className="flex h-[100dvh] w-full max-w-[640px] flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(920px,92dvh)] sm:rounded-2xl">
         <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
           <h2 id="invitation-preview-title" className="text-sm font-semibold">
             Xem trước thiết kế
@@ -81,10 +81,14 @@ function InvitationPreviewModal({ onClose, children }: { onClose: () => void; ch
 
 export default function InvitationEditorPage() {
   useStore();
-  const { id } = useParams<{ id: string }>();
-  const creating = id === "new";
+  const params = useParams<{ id?: string }>();
+  const id = params.id || "";
+  const creating = !id;
   const router = useRouter();
-  const presetAlbum = useSearchParams().get("album") || "";
+  const search = useSearchParams();
+  const presetAlbum = search.get("album") || "";
+  const templateQuery = search.get("template") || "";
+  const chosenTemplate = isInvitationTemplateId(templateQuery) ? templateQuery : "";
   const [form, setForm] = useState(EMPTY);
   const [ready, setReady] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -94,14 +98,22 @@ export default function InvitationEditorPage() {
 
   useEffect(() => {
     void loadInvitations().then(() => setReady(true));
+    void loadStudioTemplates();
   }, []);
+
+  useEffect(() => {
+    if (!creating || chosenTemplate) return;
+    const query = presetAlbum ? `?album=${encodeURIComponent(presetAlbum)}` : "";
+    router.replace(`/admin/invitations/new${query}`);
+  }, [creating, chosenTemplate, presetAlbum, router]);
 
   useEffect(() => {
     if (!ready) return;
     if (creating) {
+      if (!chosenTemplate) return;
       const album = getAlbum(presetAlbum);
       const [groom, bride] = splitCouple(album?.customerName || "");
-      setForm({ ...EMPTY, albumId: album?.id || "", groomName: groom, brideName: bride, weddingDate: album?.shootingDate || "" });
+      setForm({ ...EMPTY, templateId: chosenTemplate, albumId: album?.id || "", groomName: groom, brideName: bride, weddingDate: album?.shootingDate || "" });
       return;
     }
     const saved = invitationList().find((item) => item.id === id);
@@ -125,12 +137,13 @@ export default function InvitationEditorPage() {
       photoIds: saved.photoIds,
       content: normalizeContent(saved.content),
     };
+    if (chosenTemplate) loaded.templateId = chosenTemplate;
     if (loaded.templateId === TRADITIONAL_TEMPLATE_ID && isBlankContent(loaded.content)) loaded.content = contentFromLegacy(loaded);
-    setForm(loaded);
-  }, [ready, creating, id, presetAlbum]);
+    setForm(applyTraditionalMirror(loaded));
+  }, [ready, creating, id, presetAlbum, chosenTemplate]);
 
   useTitle(`${creating ? "Tạo thiệp" : "Sửa thiệp"} · PICORA`);
-  if (!ready || !invitationsLoaded()) return null;
+  if (!ready || !invitationsLoaded() || (creating && !chosenTemplate)) return null;
   if (missing) {
     return (
       <div className={`${ui.card} px-6 py-16 text-center`}>
@@ -181,6 +194,12 @@ export default function InvitationEditorPage() {
   };
 
   const saved = creating ? null : invitationList().find((item) => item.id === id) || null;
+  const templateMeta = getInvitationTemplate(form.templateId);
+  const listed = studioTemplateList().find((item) => item.id === form.templateId);
+  const changeQuery = new URLSearchParams();
+  if (presetAlbum) changeQuery.set("album", presetAlbum);
+  if (!creating) changeQuery.set("edit", id);
+  const changeHref = `/admin/invitations/new${changeQuery.toString() ? `?${changeQuery}` : ""}`;
 
   return (
     <>
@@ -208,56 +227,42 @@ export default function InvitationEditorPage() {
       />
       <form onSubmit={(event) => event.preventDefault()} className={`grid gap-4 ${traditional ? "xl:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-5"}`}>
         <div className={`space-y-4 ${traditional ? "" : "lg:col-span-3"}`}>
-          <section className={`${ui.card} space-y-4 p-5`}>
-            <fieldset>
-              <legend className={ui.label}>Mẫu thiệp</legend>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {INVITATION_TEMPLATES.map((meta) => {
-                  const selected = form.templateId === meta.id;
-                  return (
-                    <button
-                      key={meta.id}
-                      type="button"
-                      onClick={() => {
-                        setErrors({});
-                        setForm((current) => {
-                          const next = { ...current, templateId: meta.id };
-                          if (meta.id === TRADITIONAL_TEMPLATE_ID && isBlankContent(current.content)) next.content = contentFromLegacy(current);
-                          return applyTraditionalMirror(next);
-                        });
-                      }}
-                      aria-pressed={selected}
-                      className={`rounded-2xl border p-3 text-left transition ${selected ? "border-[#8C1D2C] ring-2 ring-[#8C1D2C]/20" : "border-line hover:border-[#8C1D2C]/40"}`}
-                    >
-                      <span className="block h-12 rounded-xl" style={{ background: `linear-gradient(135deg, ${meta.swatch.bg}, ${meta.swatch.accent})` }} />
-                      <span className="mt-3 block text-sm font-semibold text-ink">{meta.name}</span>
-                      <span className="mt-1 block text-xs leading-5 text-mist">{meta.tagline}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-            {traditional ? null : (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField id="groom" label="Chú rể" required value={form.groomName} error={errors.groomName} onChange={(event) => set("groomName", event.target.value)} />
-                  <TextField id="bride" label="Cô dâu" required value={form.brideName} error={errors.brideName} onChange={(event) => set("brideName", event.target.value)} />
-                  <TextField id="groom-parents" label="Nhà trai" value={form.groomParents} onChange={(event) => set("groomParents", event.target.value)} hint="Ông bà thông gia nhà trai" />
-                  <TextField id="bride-parents" label="Nhà gái" value={form.brideParents} onChange={(event) => set("brideParents", event.target.value)} />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField id="date" label="Ngày cưới" type="date" value={form.weddingDate} error={errors.weddingDate} onChange={(event) => set("weddingDate", event.target.value)} />
-                  <TextField id="time" label="Giờ" value={form.weddingTime} placeholder="17:00" onChange={(event) => set("weddingTime", event.target.value)} />
-                </div>
-                <TextField id="venue" label="Địa điểm" value={form.venue} onChange={(event) => set("venue", event.target.value)} />
-                <TextField id="address" label="Địa chỉ" value={form.address} onChange={(event) => set("address", event.target.value)} />
-                <TextField id="map" label="Liên kết bản đồ" value={form.mapUrl} error={errors.mapUrl} placeholder="https://maps.google.com/..." onChange={(event) => set("mapUrl", event.target.value)} />
-                <TextArea id="message" label="Lời mời" rows={3} value={form.message} onChange={(event) => set("message", event.target.value)} />
-                <TextArea id="thanks" label="Lời cảm ơn" rows={2} value={form.thankYou} onChange={(event) => set("thankYou", event.target.value)} />
-                <TextField id="music" label="Nhạc nền" value={form.musicUrl} error={errors.musicUrl} placeholder="https://.../bai-hat.mp3" hint="Liên kết https tới file nhạc. Khách bấm nút để nghe." onChange={(event) => set("musicUrl", event.target.value)} />
-              </>
+          <section className={`${ui.card} flex flex-wrap items-center gap-4 p-5`}>
+            {listed?.coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={listed.coverUrl} alt="" className="h-14 w-24 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <span className="h-14 w-24 shrink-0 rounded-xl" style={{ background: `linear-gradient(160deg, ${templateMeta.swatch.bg} 20%, ${templateMeta.swatch.accent})` }} />
             )}
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-mist">Mẫu đã chọn</span>
+              <span className="mt-1 block truncate text-sm font-semibold text-ink">{listed?.name || templateMeta.name}</span>
+              <span className="block truncate text-xs text-mist">{listed?.tagline ?? templateMeta.tagline}</span>
+            </span>
+            <Link href={changeHref} className={ui.secondary}>
+              Đổi mẫu
+            </Link>
           </section>
+          {traditional ? null : (
+            <section className={`${ui.card} space-y-4 p-5`}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField id="groom" label="Chú rể" required value={form.groomName} error={errors.groomName} onChange={(event) => set("groomName", event.target.value)} />
+                <TextField id="bride" label="Cô dâu" required value={form.brideName} error={errors.brideName} onChange={(event) => set("brideName", event.target.value)} />
+                <TextField id="groom-parents" label="Nhà trai" value={form.groomParents} onChange={(event) => set("groomParents", event.target.value)} hint="Ông bà thông gia nhà trai" />
+                <TextField id="bride-parents" label="Nhà gái" value={form.brideParents} onChange={(event) => set("brideParents", event.target.value)} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField id="date" label="Ngày cưới" type="date" value={form.weddingDate} error={errors.weddingDate} onChange={(event) => set("weddingDate", event.target.value)} />
+                <TextField id="time" label="Giờ" value={form.weddingTime} placeholder="17:00" onChange={(event) => set("weddingTime", event.target.value)} />
+              </div>
+              <TextField id="venue" label="Địa điểm" value={form.venue} onChange={(event) => set("venue", event.target.value)} />
+              <TextField id="address" label="Địa chỉ" value={form.address} onChange={(event) => set("address", event.target.value)} />
+              <TextField id="map" label="Liên kết bản đồ" value={form.mapUrl} error={errors.mapUrl} placeholder="https://maps.google.com/..." onChange={(event) => set("mapUrl", event.target.value)} />
+              <TextArea id="message" label="Lời mời" rows={3} value={form.message} onChange={(event) => set("message", event.target.value)} />
+              <TextArea id="thanks" label="Lời cảm ơn" rows={2} value={form.thankYou} onChange={(event) => set("thankYou", event.target.value)} />
+              <TextField id="music" label="Nhạc nền" value={form.musicUrl} error={errors.musicUrl} placeholder="https://.../bai-hat.mp3" hint="Liên kết https tới file nhạc. Khách bấm nút để nghe." onChange={(event) => set("musicUrl", event.target.value)} />
+            </section>
+          )}
           {traditional ? (
             <TraditionalForm draft={form} albums={albums} photos={photos} errors={errors} onChange={(next) => { setErrors({}); setForm(next); }} />
           ) : (
@@ -274,7 +279,9 @@ export default function InvitationEditorPage() {
                   <p className="text-sm text-mist">
                     {form.templateId === "golden-letter"
                       ? "Chọn tối đa 12 ảnh. Ảnh đầu mở đầu bức thư, các ảnh sau nằm trong tuyển tập."
-                      : "Chọn tối đa 12 ảnh. Ảnh đầu là ảnh bìa, ảnh thứ hai là ảnh cặp đôi, các ảnh sau xếp bên dưới lịch."}
+                      : form.templateId === "vintage-burgundy"
+                        ? "Chọn tối đa 12 ảnh. Ảnh đầu nổi trên phong bì Polaroid, ảnh thứ hai là cặp đôi, các ảnh sau trong carousel."
+                        : "Chọn tối đa 12 ảnh. Ảnh đầu là ảnh bìa, ảnh thứ hai là ảnh cặp đôi, các ảnh sau xếp bên dưới lịch."}
                   </p>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {photos.map((photo) => {

@@ -6,6 +6,7 @@ import type { InvitationStatus } from "@/lib/types";
 import { requireActivePlan, requireStudio, studioOf, type AppEnv } from "../auth";
 import { newId } from "../crypto";
 import { asStudio, asSystem, type Tx } from "../db";
+import { listInvitationTemplates, templateSelectable } from "../invitation-templates";
 import { resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
 import { DATE_RE, slugify, str } from "../rules";
 
@@ -155,6 +156,11 @@ async function uniqueSlug(tx: Tx, studioId: string, base: string): Promise<strin
   return candidate;
 }
 
+invitationRoutes.get("/invitation-templates", requireStudio, async (c) => {
+  const templates = await asSystem((tx) => listInvitationTemplates(tx, true));
+  return c.json({ templates });
+});
+
 invitationRoutes.get("/invitations", async (c) => {
   const { studioId } = studioOf(c);
   const rows = await asStudio(studioId, (tx) => tx<InvitationRow[]>`select * from invitations where studio_id = ${studioId} order by created_at desc`);
@@ -174,6 +180,8 @@ invitationRoutes.post("/invitations", async (c) => {
         return c.json({ error: `Gói ${plan.name} cho phép tối đa ${plan.invitations} thiệp. Nâng cấp gói để tạo thêm.` }, 422);
       }
     }
+    const blocked = await templateSelectable(tx, input.template_id);
+    if (blocked) return c.json({ error: blocked }, 422);
     const id = newId("inv");
     const slug = await uniqueSlug(tx, studioId, `${input.groom_name}-${input.bride_name}`);
     const [row] = await tx<InvitationRow[]>`
@@ -191,6 +199,8 @@ invitationRoutes.put("/invitations/:id", async (c) => {
     if (!existing) return c.json({ error: "Không tìm thấy thiệp." }, 404);
     const input = await readInput(tx, studioId, body);
     if (typeof input === "string") return c.json({ error: input }, 422);
+    const blocked = await templateSelectable(tx, input.template_id, existing.templateId);
+    if (blocked) return c.json({ error: blocked }, 422);
     const [row] = await tx<InvitationRow[]>`
       update invitations set ${tx(stored(tx, input))}, updated_at = now()
       where id = ${existing.id}

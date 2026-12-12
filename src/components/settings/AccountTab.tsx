@@ -128,7 +128,7 @@ function AvatarPicker() {
         aria-label="Đổi ảnh đại diện"
       >
         <UserAvatar user={user} className={cn("h-20 w-20 text-xl", busy && "opacity-50")} />
-        <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-ink text-white">
+        <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-surface bg-contrast text-contrast-fg">
           <Icon name={busy === "upload" ? "loader" : "camera"} className={cn("h-3.5 w-3.5", busy === "upload" && "animate-spin")} />
         </span>
       </button>

@@ -43,13 +43,13 @@ export function TemplateCard({
 }) {
   const ring = selected ? "border-primary shadow-[0_0_0_4px_color-mix(in_srgb,var(--brand-primary)_14%,transparent)]" : "border-line hover:border-primary/40";
   return (
-    <article className={`relative flex flex-col overflow-hidden rounded-2xl border-2 bg-white transition ${ring}`}>
+    <article className={`relative flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition ${ring}`}>
       {selected && (
         <span className="absolute right-3 top-3 z-10 grid h-7 w-7 place-items-center rounded-full bg-primary text-white shadow-sm" aria-hidden="true">
           <Icon name="check" className="h-4 w-4" />
         </span>
       )}
-      <button type="button" onClick={() => onPreview(meta.id)} className="block aspect-[4/3] overflow-hidden border-b border-line text-left" aria-label={`Xem trước ${meta.name}`}>
+      <button type="button" onClick={() => onPreview(meta.id)} className="block aspect-[4/3] overflow-hidden border-b border-line text-left" aria-label={`Xem thử màn hình ${meta.name}`}>
         <div className="pointer-events-none h-full select-none transition duration-500 hover:scale-[1.01]">
           <TemplateThumbnail templateId={meta.id} />
         </div>
@@ -57,7 +57,7 @@ export function TemplateCard({
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">{meta.name}</h3>
-          {current && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Đang dùng</span>}
+          {current && <span className="rounded-full bg-contrast px-2 py-0.5 text-[11px] font-semibold text-contrast-fg">Đang dùng</span>}
           {suggested && !current && (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
               <Icon name="sparkles" className="h-3 w-3" /> Gợi ý
@@ -76,15 +76,7 @@ export function TemplateCard({
           Phù hợp: <span className="text-ink">{meta.bestFor.join(", ")}</span>
         </p>
         <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
-          <button type="button" onClick={() => onPreview(meta.id)} className={`${ui.secondary} h-10 whitespace-nowrap px-2 text-[13px]`}>
-            <Icon name="eye" className="h-4 w-4" /> Xem trước
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelect(meta.id)}
-            className={`${selected ? `${ui.secondary} border-primary text-primary` : ui.primary} h-10 whitespace-nowrap px-2 text-[13px]`}
-            aria-pressed={selected}
-          >
+          <button type="button" onClick={() => onSelect(meta.id)} className={`${selected ? `${ui.secondary} border-primary text-primary` : ui.primary} h-10 whitespace-nowrap px-2 text-[13px]`} aria-pressed={selected}>
             {selected ? (
               <>
                 <Icon name="check" className="h-4 w-4" /> Đã chọn
@@ -92,6 +84,9 @@ export function TemplateCard({
             ) : (
               selectLabel
             )}
+          </button>
+          <button type="button" onClick={() => onPreview(meta.id)} className={`${ui.ghost} h-10 whitespace-nowrap border border-line px-2 text-[13px] text-mist hover:text-ink`}>
+            <Icon name="eye" className="h-4 w-4" /> Xem thử
           </button>
         </div>
       </div>

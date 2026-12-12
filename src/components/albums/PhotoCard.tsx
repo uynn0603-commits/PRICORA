@@ -40,6 +40,8 @@ export function PhotoCard({
   const src = photoSrc(photo, 700);
   const isCover = album.coverId === photo.id || (!album.coverId && !album.coverDataUrl && album.photos[0]?.id === photo.id);
   const frame = selected ? "border-primary ring-2 ring-primary/25" : "border-line";
+  const onPhotoBadge =
+    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-[0_2px_10px_rgb(0_0_0_/0.35)] ring-1 ring-white/25";
   return (
     <article className="group" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(photo.id, event)}>
       <div className={cn("relative aspect-square overflow-hidden rounded-xl border", frame, "bg-canvas")}>
@@ -65,14 +67,21 @@ export function PhotoCard({
         </label>
         <span className="absolute right-2 top-2 z-10 flex gap-1">
           {picked ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-500" title="Khách yêu thích ảnh này">
+            <span
+              className={cn(onPhotoBadge, "bg-white text-rose-600 ring-black/10")}
+              title="Khách yêu thích ảnh này"
+            >
               <Icon name="heart" className="h-3 w-3 fill-current" /> Yêu thích
             </span>
           ) : null}
-          {isCover ? <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">Ảnh bìa</span> : null}
+          {isCover ? (
+            <span className={cn(onPhotoBadge, "bg-primary text-white")}>
+              <Icon name="image" className="h-3 w-3 shrink-0" aria-hidden /> Ảnh bìa
+            </span>
+          ) : null}
           {album.mobileCoverId === photo.id ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-ink" title="Ảnh bìa trên điện thoại">
-              <Icon name="smartphone" className="h-3 w-3" /> Bìa ĐT
+            <span className={cn(onPhotoBadge, "bg-[#191827] text-white")} title="Ảnh bìa trên điện thoại">
+              <Icon name="smartphone" className="h-3 w-3 shrink-0" aria-hidden /> Bìa ĐT
             </span>
           ) : null}
         </span>

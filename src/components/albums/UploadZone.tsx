@@ -27,7 +27,7 @@ export function UploadRow({ item, onRetry }: { item: UploadItem; onRetry?: (key:
           ? "Đang chờ"
           : `Đang tải ${width}%`;
   return (
-    <li className="rounded-xl border border-line bg-white px-3 py-2.5">
+    <li className="rounded-xl border border-line bg-surface px-3 py-2.5">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm font-medium">{item.name}</p>
         <div className="flex shrink-0 items-center gap-3">
@@ -98,7 +98,7 @@ export function UploadZone({
   return (
     <>
       <div
-        className={cn("rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center transition", over && "border-primary bg-primary/5")}
+        className={cn("rounded-2xl border border-dashed border-line bg-surface px-6 py-10 text-center transition", over && "border-primary bg-primary/5")}
         onDragOver={(event) => {
           event.preventDefault();
           setOver(true);

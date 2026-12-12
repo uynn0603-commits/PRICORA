@@ -46,8 +46,8 @@ export function PickButton({ photoId, className = "" }: { photoId: string; class
         type="button"
         onClick={() => toggleFavorite(photoId)}
         aria-pressed={favorite}
-        aria-label={favorite ? "Bỏ yêu thích" : "Yêu thích"}
-        title={favorite ? "Bỏ yêu thích" : "Yêu thích"}
+        aria-label={favorite ? "Bỏ khỏi ảnh yêu thích" : "Thêm vào ảnh yêu thích"}
+        title={favorite ? "Bỏ yêu thích" : "Ảnh yêu thích — chọn ảnh bạn muốn nhận file hoặc in"}
         className={cn(tileButton, favorite ? "bg-white text-rose-500 shadow-sm" : "bg-black/40 text-white hover:bg-black/60")}
       >
         <Icon name="heart" className={cn("h-[18px] w-[18px]", favorite && "fill-current")} />
@@ -55,8 +55,8 @@ export function PickButton({ photoId, className = "" }: { photoId: string; class
       <button
         type="button"
         onClick={() => openNote(photoId)}
-        aria-label={done ? "Studio đã sửa, xem lại" : noted ? "Xem yêu cầu sửa" : "Yêu cầu sửa ảnh này"}
-        title={done ? "Đã sửa" : noted ? "Có yêu cầu sửa" : "Yêu cầu sửa"}
+        aria-label={done ? "Studio đã sửa, xem lại" : noted ? "Xem yêu cầu sửa" : "Yêu cầu studio chỉnh sửa ảnh này"}
+        title={done ? "Studio đã sửa ảnh này" : noted ? "Xem ghi chú chỉnh sửa" : "Yêu cầu sửa — ghi chú chỉnh da, màu, xóa vật thừa…"}
         className={cn(
           tileButton,
           "relative",
@@ -200,6 +200,85 @@ function NoteSheet({ photos }: { photos: Photo[] }) {
   );
 }
 
+function hintStorageKey(albumId: string) {
+  return `picora.selection.hint.${albumId}`;
+}
+
+/** Hướng dẫn khách hai nút trên ảnh (yêu thích / yêu cầu sửa). */
+export function SelectionGuestHint({ albumId }: { albumId: string }) {
+  const selection = useSelection();
+  const [open, setOpen] = useState(true);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(hintStorageKey(albumId)) === "1") setOpen(false);
+    } catch {
+      /* private mode */
+    }
+  }, [albumId]);
+
+  if (!selection || selection.preview || selection.locked || !open) return null;
+
+  const dismiss = () => {
+    setOpen(false);
+    try {
+      sessionStorage.setItem(hintStorageKey(albumId), "1");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <div
+      className="border-b border-amber-200/90 bg-amber-50 font-jakarta text-[#191827] dark:border-amber-500/30 dark:bg-[#2a2418]/95 dark:text-[#f4f2ef]"
+      role="region"
+      aria-label="Hướng dẫn chọn ảnh"
+    >
+      <div className="mx-auto flex max-w-[1600px] gap-3 px-3 py-3 sm:items-start sm:gap-4 sm:px-6 sm:py-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold sm:text-[15px]">Cách chọn ảnh trên album</p>
+          <p className="mt-1 text-xs text-[#5c5648] dark:text-[#c9c2b0]">Mỗi ảnh có hai nút góc phải — dùng riêng, không thay thế nhau:</p>
+          <ul className="mt-3 space-y-2.5 text-sm leading-snug">
+            <li className="flex gap-2.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/75 text-white shadow-sm" aria-hidden>
+                <Icon name="heart" className="h-[18px] w-[18px]" />
+              </span>
+              <span>
+                <span className="font-semibold text-rose-600 dark:text-rose-400">Trái tim · Ảnh yêu thích</span>
+                <span className="mt-0.5 block text-[#44403a] dark:text-[#d8d2c6]">
+                  Bấm để chọn ảnh bạn muốn nhận file hoặc in. {selection.limit ? `Tối đa ${selection.limit} ảnh.` : "Không giới hạn số lượng."}
+                </span>
+              </span>
+            </li>
+            <li className="flex gap-2.5">
+              <span
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/75 text-white shadow-sm"
+                aria-hidden
+              >
+                <Icon name="notebook-pen" className="h-[18px] w-[18px]" />
+              </span>
+              <span>
+                <span className="font-semibold text-amber-700 dark:text-amber-300">Ghi chú · Yêu cầu sửa</span>
+                <span className="mt-0.5 block text-[#44403a] dark:text-[#d8d2c6]">
+                  Ghi chú chỉnh sửa (da, màu, xóa vật thừa…) cho studio — không nhất thiết phải chọn yêu thích.
+                </span>
+              </span>
+            </li>
+          </ul>
+          <p className="mt-2.5 text-xs text-[#777065] dark:text-[#a8a093]">Xong hãy bấm <strong>Gửi cho studio</strong> ở thanh dưới cùng.</p>
+        </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          className={cn(ui.ghost, "h-9 shrink-0 px-2.5 text-xs text-mist hover:text-ink dark:text-[#c9c2b0] dark:hover:text-white")}
+        >
+          Đã hiểu
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // Fixed bar at the bottom of the gallery: count, review and submit.
 export function SelectionBar({ photos, onReview }: { photos: Photo[]; onReview: (photoIds: string[]) => void }) {
   const selection = useSelection();
@@ -240,7 +319,7 @@ export function SelectionBar({ photos, onReview }: { photos: Photo[]; onReview: 
       <div aria-hidden className="h-20" />
       {createPortal(
         <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] font-jakarta text-[#191827]">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6">
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-3 text-sm font-semibold tabular-nums">
                 <span className="inline-flex items-center gap-1.5" title="Ảnh yêu thích">

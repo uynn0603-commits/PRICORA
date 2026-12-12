@@ -48,7 +48,7 @@ export function EditDoneDialog({ album, photoId, onClose }: { album: Album; phot
 
   return (
     <div className="fixed inset-0 z-[75] grid place-items-center bg-ink/40 px-4" onClick={(event) => event.target === event.currentTarget && !busy && onClose()}>
-      <div className="max-h-[92svh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6" role="dialog" aria-modal="true" aria-labelledby="edit-done-title">
+      <div className="max-h-[92svh] w-full max-w-md overflow-y-auto rounded-2xl bg-surface p-6" role="dialog" aria-modal="true" aria-labelledby="edit-done-title">
         <div className="flex items-start justify-between gap-4">
           <h2 id="edit-done-title" className="text-lg font-semibold tracking-tight">
             Đánh dấu đã sửa

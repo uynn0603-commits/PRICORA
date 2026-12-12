@@ -5,8 +5,10 @@ import { StudioMark } from "@/components/ui/Logo";
 import { isHex } from "@/lib/format";
 import { readAsDataUrl } from "@/lib/media";
 import { toast } from "@/lib/overlay";
+import { findBrandPalette } from "@/lib/brand-palettes";
 import { applyBrand, currentStudio, getSettings, updateSettings } from "@/lib/store";
 import { ui } from "@/lib/ui";
+import { BrandPalettePicker } from "./BrandPalettePicker";
 import type { Reload } from "./types";
 
 type ColorKey = "primaryColor" | "secondaryColor";
@@ -34,7 +36,7 @@ function ColorRow({ label, id, value, onChange }: { label: string; id: ColorKey;
             onChange({ color: event.target.value, hex: event.target.value.toUpperCase() });
             preview(id, event.target.value);
           }}
-          className="h-11 w-14 cursor-pointer rounded-xl border border-line bg-white p-1"
+          className="h-11 w-14 cursor-pointer rounded-xl border border-line bg-surface p-1"
         />
         <input
           id={id}
@@ -99,8 +101,21 @@ export function BrandingTab({ reload }: { reload: Reload }) {
     reload("branding");
   };
 
+  const customColors = !findBrandPalette(primaryColor.hex, secondaryColor.hex);
+
   return (
     <form id="brand-form" className={`${ui.card} max-w-2xl space-y-5 p-5 sm:p-6`} onSubmit={submit}>
+      <BrandPalettePicker
+        variant="panel"
+        onPaletteApplied={(palette) => {
+          setPrimaryColor({ color: palette.primaryColor, hex: palette.primaryColor });
+          setSecondaryColor({ color: palette.secondaryColor, hex: palette.secondaryColor });
+        }}
+      />
+      <div className="border-t border-line pt-5">
+        <p className="text-[13px] font-semibold text-ink">Tùy chỉnh màu</p>
+        <p className="mt-1 text-xs text-mist">Chỉnh chính xác khi không dùng bảng màu có sẵn{customColors ? " (đang bật)." : "."}</p>
+      </div>
       <div>
         <span className={ui.label}>Logo studio</span>
         <div className="flex items-center gap-4">

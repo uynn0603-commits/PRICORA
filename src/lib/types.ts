@@ -221,4 +221,6 @@ export interface GalleryStudio {
   slug: string;
   logoDataUrl: string;
   slogan: string;
+  primaryColor?: string;
+  secondaryColor?: string;
 }

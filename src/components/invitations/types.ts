@@ -7,4 +7,9 @@ export interface InvitationViewProps {
   shareUrl: string;
   showBrand: boolean;
   preview?: boolean;
+  // Platform catalog preview opens Golden Letter on the letter body, not the envelope.
+  catalogPreview?: boolean;
+  /** Platform template preview: điều khiển màn chờ (kéo theo modal, không reset khi đổi thiết bị). */
+  entranceRevealed?: boolean;
+  onEntranceReveal?: () => void;
 }

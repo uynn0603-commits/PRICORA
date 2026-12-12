@@ -21,29 +21,30 @@ export function LogoMark({ size = 34, mono = false }: { size?: number; mono?: bo
     );
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true" className="text-primary">
       <defs>
         <linearGradient id={id} x1="8" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#7552F6" />
-          <stop offset="1" stopColor="#C94DEB" />
+          <stop stopColor="var(--brand-primary)" />
+          <stop offset="1" stopColor="var(--brand-secondary)" />
         </linearGradient>
       </defs>
       <path fill={`url(#${id})`} d={P_SHAPE} />
-      <rect x="18" y="15" width="30" height="22" rx="4" fill="#fff" />
-      <circle cx="40" cy="21" r="3" fill="#FFB547" />
-      <path d="M20.5 35.5 28 27l5 5 4-4 9 7.5z" fill="#7552F6" />
-      <path d="M58 3.5 59 6.8l3.3 1-3.3 1L58 12.2l-1-3.4-3.3-1 3.3-1z" fill="#FFB547" />
+      <rect x="18" y="15" width="30" height="22" rx="4" fill="var(--brand-surface, #fff)" />
+      <circle cx="40" cy="21" r="3" fill="var(--brand-accent)" />
+      <path d="M20.5 35.5 28 27l5 5 4-4 9 7.5z" fill="var(--brand-primary)" />
+      <path d="M58 3.5 59 6.8l3.3 1-3.3 1L58 12.2l-1-3.4-3.3-1 3.3-1z" fill="var(--brand-accent)" />
     </svg>
   );
 }
 
-function Wordmark({ name, tone, compact }: { name: string; tone: Tone; compact: boolean }) {
+function Wordmark({ name, tone, compact, brandGradient }: { name: string; tone: Tone; compact: boolean; brandGradient?: boolean }) {
+  const gradient = brandGradient && tone !== "dark";
   return (
     <span
       className={cn(
         "truncate font-bold uppercase leading-none",
         compact ? "text-[13px] tracking-[0.18em]" : "text-[19px] tracking-[0.06em]",
-        tone === "dark" ? "text-white" : "text-ink",
+        tone === "dark" ? "text-white" : gradient ? "bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] bg-clip-text text-transparent" : "text-ink",
       )}
       style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
     >
@@ -62,10 +63,15 @@ interface LockupProps {
 export function LogoLockup({ tone = "light", size = 34, compact = false, mono = false }: LockupProps) {
   return (
     <span className={cn("inline-flex min-w-0 items-center", compact ? "gap-2" : "gap-2.5")}>
-      <span className={cn("inline-flex shrink-0", mono && (tone === "dark" ? "text-white" : "text-ink"))}>
+      <span
+        className={cn(
+          "inline-flex shrink-0",
+          mono && (tone === "dark" ? "text-white" : "text-primary"),
+        )}
+      >
         <LogoMark size={size} mono={mono} />
       </span>
-      <Wordmark name={PLATFORM_NAME} tone={tone} compact={compact} />
+      <Wordmark name={PLATFORM_NAME} tone={tone} compact={compact} brandGradient={!mono} />
     </span>
   );
 }
@@ -83,7 +89,11 @@ export function StudioMark({ studio, size = 34, mono = false, tone = "light" }: 
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={logo} alt="" className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />;
   }
-  const fill = mono ? (tone === "dark" ? "border border-white/60 text-white" : "border border-current") : "bg-primary text-white";
+  const fill = mono
+    ? tone === "dark"
+      ? "border border-white/60 text-white"
+      : "border border-primary/50 text-primary"
+    : "bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] text-white";
   return (
     <span className={cn("grid shrink-0 place-items-center rounded-lg font-semibold", fill)} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>
       {initials(studio?.name || PLATFORM_NAME)}

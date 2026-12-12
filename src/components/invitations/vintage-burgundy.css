@@ -1,0 +1,274 @@
+.vb-theme {
+  --vb-ivory: #f6efe4;
+  --vb-ivory-light: #fcf6ef;
+  --vb-burgundy: #4d1417;
+  --vb-wine: #6d292b;
+  --vb-antique-gold: #b99a72;
+  --vb-rose-brown: #7e5956;
+  --vb-text-primary: #4d1417;
+  --vb-text-secondary: #7e5956;
+  --vb-border: #d2c5bb;
+  --vb-white: #ffffff;
+  --vb-shadow: 0 14px 36px rgb(77 20 23 / 12%);
+  --vb-shadow-soft: 0 8px 22px rgb(77 20 23 / 8%);
+  color: var(--vb-text-primary);
+  background-color: var(--vb-ivory);
+}
+
+.vb-theme .vb-paper {
+  background-color: var(--vb-ivory);
+  background-image: url("/invitations/mau-1/papernote-background.webp");
+  background-size: cover;
+  background-position: center;
+}
+
+.vb-theme .vb-paper-light {
+  background-color: var(--vb-ivory-light);
+  border: 1px solid var(--vb-border);
+  box-shadow: var(--vb-shadow-soft);
+}
+
+.vb-theme .vb-card-dark {
+  background-color: var(--vb-burgundy);
+  color: var(--vb-ivory-light);
+  border-radius: 8px;
+  box-shadow: var(--vb-shadow);
+}
+
+.vb-theme .vb-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vb-burgundy);
+  color: var(--vb-ivory-light);
+  font-family: Lora, Georgia, serif;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  box-shadow: var(--vb-shadow-soft);
+  transition: background 0.25s ease;
+  cursor: pointer;
+}
+
+.vb-theme .vb-btn-primary:hover {
+  background: var(--vb-wine);
+}
+
+.vb-theme .vb-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vb-theme .vb-flower-light {
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.vb-theme .vb-flower-dark {
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+
+.vb-theme .vb-castle-watermark {
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
+
+.vb-theme .vb-input {
+  width: 100%;
+  border: 1px solid var(--vb-border);
+  border-radius: 6px;
+  background: var(--vb-white);
+  padding: 0.65rem 0.75rem;
+  font-family: Lora, Georgia, serif;
+  font-size: 0.8125rem;
+  color: var(--vb-text-primary);
+}
+
+.vb-theme .vb-input:focus {
+  outline: 2px solid rgb(185 154 114 / 45%);
+  outline-offset: 1px;
+}
+
+.vb-theme .vb-carousel {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 0.25rem 0.5rem 0.75rem;
+}
+
+.vb-theme .vb-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.vb-theme .vb-carousel-item {
+  flex: 0 0 72%;
+  scroll-snap-align: center;
+}
+
+.vb-theme .vb-carousel-item img {
+  box-shadow: var(--vb-shadow-soft);
+}
+
+.vb-theme .vb-carousel-item:only-child {
+  flex-basis: 78%;
+  margin-inline: auto;
+}
+
+@media (min-width: 480px) {
+  .vb-theme .vb-carousel-item {
+    flex-basis: 58%;
+  }
+
+  .vb-theme .vb-carousel-item:only-child {
+    flex-basis: 68%;
+  }
+}
+
+.vb-theme .vb-cover {
+  background-color: #4a0e0e;
+  background-image:
+    radial-gradient(ellipse 130% 90% at 50% -10%, rgb(122 38 46 / 0.65), transparent 52%),
+    radial-gradient(ellipse 80% 50% at 15% 100%, rgb(60 10 14 / 0.5), transparent 45%),
+    radial-gradient(ellipse 80% 50% at 85% 100%, rgb(60 10 14 / 0.5), transparent 45%),
+    linear-gradient(165deg, #5c181c 0%, #4a0e0e 38%, #3a080c 100%);
+}
+
+.vb-theme .vb-cover-fall-heart {
+  position: absolute;
+  top: -12%;
+  line-height: 1;
+  will-change: transform, opacity;
+  animation-name: vb-cover-heart-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  text-shadow: 0 1px 2px rgb(40 8 10 / 25%);
+}
+
+@keyframes vb-cover-heart-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--vb-heart-rot, 0deg));
+    opacity: 0;
+  }
+  6% {
+    opacity: var(--vb-heart-peak, 0.45);
+  }
+  88% {
+    opacity: calc(var(--vb-heart-peak, 0.45) * 0.85);
+  }
+  100% {
+    transform: translate3d(0, 115vh, 0) rotate(calc(var(--vb-heart-rot, 0deg) + 28deg));
+    opacity: 0;
+  }
+}
+
+.vb-theme .vb-cover-card {
+  background-color: #fdf8f5;
+  background-image: url("/invitations/mau-1/papernote-background.webp");
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgb(255 255 255 / 55%);
+}
+
+.vb-theme .vb-cover-flower-tl {
+  top: 0;
+  left: 0;
+  height: 34%;
+  width: auto;
+  max-width: 46%;
+  transform: translate(-6%, -5%);
+}
+
+.vb-theme .vb-cover-flower-br {
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  width: auto;
+  max-width: 48%;
+  transform: rotate(180deg) translate(-6%, -5%);
+}
+
+.vb-theme .vb-cover-badge {
+  box-shadow:
+    0 6px 16px rgb(77 20 23 / 0.32),
+    0 0 0 4px rgb(255 235 228 / 0.15);
+  animation: vb-cover-badge-pulse 2.4s ease-in-out infinite;
+}
+
+.vb-theme .vb-btn-cover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7a3438 0%, #5c1a1f 48%, #4d1417 100%);
+  color: #fcf6ef;
+  font-family: Lora, Georgia, serif;
+  font-size: clamp(0.875rem, 3.4vw, 0.9375rem);
+  letter-spacing: 0.04em;
+  box-shadow: 0 12px 26px rgb(40 8 10 / 40%);
+  cursor: pointer;
+}
+
+.vb-theme .vb-btn-cover:hover {
+  background: linear-gradient(180deg, #8a3d42 0%, #6a2428 48%, #5c1a1f 100%);
+}
+
+.vb-theme .vb-btn-cover-pulse {
+  animation: vb-cover-btn-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes vb-cover-badge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes vb-cover-btn-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 10px 22px rgb(40 8 10 / 35%);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow:
+      0 14px 28px rgb(40 8 10 / 42%),
+      0 0 20px rgb(255 200 200 / 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-theme .vb-cover-fall-heart {
+    animation: none;
+    top: auto;
+    opacity: var(--vb-heart-peak, 0.35);
+  }
+
+  .vb-theme .vb-cover-fall-heart:nth-child(odd) {
+    top: 18%;
+  }
+
+  .vb-theme .vb-cover-fall-heart:nth-child(even) {
+    top: 72%;
+  }
+
+  .vb-theme .vb-cover-badge,
+  .vb-theme .vb-btn-cover-pulse {
+    animation: none;
+  }
+}

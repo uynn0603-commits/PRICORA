@@ -6,6 +6,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { getAlbum, getNotifications, getSession, isNotificationRead, markAllNotificationsRead, markNotificationRead } from "@/lib/store";
 import { cn } from "@/lib/format";
 import { toast } from "@/lib/overlay";
+import { BrandPalettePicker } from "@/components/settings/BrandPalettePicker";
+import { ColorModeToggle } from "@/components/shell/ColorModeToggle";
 import { Icon } from "../ui/Icon";
 import { UserAvatar } from "../ui/UserAvatar";
 
@@ -60,7 +62,7 @@ export function Header({ path, onOpenMenu, onAvatar }: { path: string; onOpenMen
   }, [panelOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur md:gap-3 md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur md:gap-3 md:px-6">
       <button type="button" onClick={onOpenMenu} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink hover:bg-canvas lg:hidden" aria-label="Mở menu">
         <Icon name="menu" className="h-5 w-5" />
       </button>
@@ -103,17 +105,19 @@ export function Header({ path, onOpenMenu, onAvatar }: { path: string; onOpenMen
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Tìm album"
-            className="h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+            className="h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10"
           />
         </label>
       </form>
+      <ColorModeToggle />
+      <BrandPalettePicker variant="menu" />
       <div className="relative" ref={panelRef}>
         <button type="button" onClick={() => setPanelOpen((value) => !value)} className="relative grid h-10 w-10 place-items-center rounded-xl text-ink hover:bg-canvas" aria-label="Thông báo">
           <Icon name="bell" className="h-[18px] w-[18px]" />
           {unread ? <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-secondary" /> : null}
         </button>
         {panelOpen ? (
-          <div className="absolute right-0 top-12 w-[min(100vw-2rem,340px)] rounded-2xl border border-line bg-white p-2 shadow-[0_16px_40px_rgba(25,24,39,0.12)]">
+          <div className="absolute right-0 top-12 w-[min(100vw-2rem,340px)] rounded-2xl border border-line bg-surface p-2 shadow-[0_16px_40px_rgba(25,24,39,0.12)]">
             <div className="flex items-center justify-between px-2 py-1.5">
               <p className="text-sm font-semibold">Thông báo</p>
               <button

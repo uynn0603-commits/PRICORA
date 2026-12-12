@@ -41,14 +41,14 @@ export function Countdown({ date, time }: { date: string; time: string }) {
     const today = new Date(now);
     today.setHours(0, 0, 0, 0);
     const todayWedding = wedding.getTime() === today.getTime();
-    return <p className="text-center font-cormorant text-2xl italic text-[#8C1D2C]">{todayWedding ? "Hôm nay là ngày trọng đại" : "Ngày cưới đã qua"}</p>;
+    return <p className="text-center font-cormorant text-2xl italic text-[#7C1E2B]">{todayWedding ? "Hôm nay là ngày trọng đại" : "Ngày cưới đã qua"}</p>;
   }
   return (
-    <div className="grid grid-cols-4 gap-2 text-center">
+    <div className="grid grid-cols-4 text-center">
       {parts(left).map((part) => (
-        <div key={part.label} className="rounded-xl border border-[#E4D3C4] bg-white/70 px-2 py-3">
-          <p className="font-playfair text-2xl text-[#8C1D2C]">{part.value}</p>
-          <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[#3A241C]/55">{part.label}</p>
+        <div key={part.label}>
+          <p className="font-script text-4xl leading-none text-[#7C1E2B]">{part.value}</p>
+          <p className="mt-2 font-cormorant text-sm text-[#3C2A22]/70">{part.label}</p>
         </div>
       ))}
     </div>

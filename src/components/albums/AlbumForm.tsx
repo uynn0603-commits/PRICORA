@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { previewSrc } from "@/components/albums/preview";
+import { previewSrc, templateDemoSrc } from "@/components/albums/preview";
 import { AlbumNotFound } from "@/components/albums/AlbumNotFound";
 import { TemplatePreview } from "@/components/template-selector/TemplatePreview";
 import { TemplateSelector } from "@/components/template-selector/TemplateSelector";
@@ -124,6 +124,7 @@ export function AlbumForm({ albumId }: { albumId?: string }) {
 }
 
 function AlbumFormBody({ existing }: { existing: Album | null }) {
+  useStore();
   const router = useRouter();
   const searchParams = useSearchParams();
   const form = useRef<HTMLFormElement>(null);
@@ -141,6 +142,12 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
     const first = Object.keys(errors)[0];
     if (first) document.getElementById(first)?.focus();
   }, [errors]);
+
+  useEffect(() => {
+    if (!existing) return;
+    setTemplateId(existing.templateId);
+    setPickedByHand(true);
+  }, [existing?.id]);
 
   const settings = getSettings();
   const limit = editing ? { ok: true as const } : albumLimit();
@@ -240,23 +247,38 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
         return toast(errorMessage(error, "Không tải được ảnh bìa lên. Vui lòng thử lại."), "error");
       }
     }
-    if (existing) {
-      updateAlbum(existing.id, coverKey ? { ...input, coverId: "", coverKey, coverDataUrl: cover!.preview } : input);
-      toast(input.status === "draft" ? "Đã lưu bản nháp" : "Đã lưu album");
-      if (input.status === "published") router.push(`/admin/albums/${existing.id}/share?published=1`);
-      else router.push("/admin/albums");
-      return;
-    }
-    const result = await createAlbum({ ...input, coverKey });
-    setSaving(false);
-    if (!result.ok) return toast(result.error, "error");
-    const created = result.album;
-    if (input.status === "published") {
-      toast(`Đã xuất bản album với giao diện ${getTemplateMeta(templateId).name}`);
-      router.push(`/admin/albums/${created.id}/share?published=1`);
-    } else {
-      toast(input.status === "draft" ? "Đã lưu bản nháp. Tiếp theo hãy thêm ảnh." : "Đã lưu album. Tiếp theo hãy thêm ảnh.");
+    try {
+      if (existing) {
+        updateAlbum(existing.id, coverKey ? { ...input, coverId: "", coverKey, coverDataUrl: cover!.preview } : input);
+        if (input.status === "published") {
+          toast("Đã lưu album");
+          router.push(`/admin/albums/${existing.id}/share?published=1`);
+          return;
+        }
+        toast(input.status === "draft" ? "Đã lưu bản nháp" : "Đã lưu album");
+        if (step === 1 && input.status === "draft") setStep(2);
+        return;
+      }
+      const result = await createAlbum({ ...input, coverKey });
+      if (!result.ok) {
+        toast(result.error, "error");
+        return;
+      }
+      const created = result.album;
+      if (input.status === "published") {
+        toast(`Đã xuất bản album với giao diện ${getTemplateMeta(templateId).name}`);
+        router.push(`/admin/albums/${created.id}/share?published=1`);
+        return;
+      }
+      if (input.status === "draft") {
+        toast("Đã lưu bản nháp. Tiếp tục chọn giao diện album.");
+        router.replace(`/admin/albums/${created.id}/edit?step=2`);
+        return;
+      }
+      toast("Đã lưu album. Tiếp theo hãy thêm ảnh.");
       router.push(`/admin/albums/${created.id}/photos`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -302,7 +324,7 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
       )}
       <form ref={form} onSubmit={onSubmit} className={cn(ui.card, "p-5 sm:p-6")} noValidate>
         <Stepper step={step} editing={editing} onGoto={goto} />
-        <div className={cn("grid gap-5 lg:grid-cols-2", step !== 1 && "hidden")}>
+        <div className={cn("grid gap-5 md:grid-cols-2 md:gap-6 lg:gap-8", step !== 1 && "hidden")}>
           <div className="space-y-4">
             <TextField
               id="name"
@@ -362,12 +384,13 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
           <div className="space-y-4">
             <div>
               <span className={ui.label}>Ảnh bìa</span>
-              <label className="relative block cursor-pointer overflow-hidden rounded-2xl border border-dashed border-line bg-canvas">
-                <span className="flex aspect-[4/3] items-center justify-center text-sm text-mist">
+              <label className="relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-dashed border-line bg-canvas">
+                <span className="relative block aspect-[3/4] w-full overflow-hidden bg-canvas md:aspect-[16/10]">
                   {coverPreview ? (
-                    <img src={coverPreview} alt="" className="h-full w-full object-cover" />
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={coverPreview} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_20%]" />
                   ) : (
-                    <span className="flex flex-col items-center gap-2">
+                    <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-mist">
                       <Icon name="image" className="h-5 w-5" /> Chọn ảnh bìa
                     </span>
                   )}
@@ -442,19 +465,19 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
                 </span>
               </label>
               {values.selectionEnabled && (
-                <label className="mt-3 flex items-center gap-3 pl-7">
-                  <span className="text-sm text-ink">Tối đa</span>
+                <label className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 pl-7">
+                  <span className="shrink-0 whitespace-nowrap text-sm font-medium text-ink">Tối đa</span>
                   <input
                     type="number"
                     min={0}
                     max={10000}
                     inputMode="numeric"
-                    className={cn(ui.input, "h-9 w-24")}
+                    className={cn(ui.input, "h-9 w-[8.75rem] shrink-0 sm:w-36")}
                     placeholder="Không giới hạn"
                     value={values.selectionLimit}
                     onChange={(event) => set("selectionLimit", event.target.value)}
                   />
-                  <span className="text-sm text-mist">ảnh yêu thích (để trống nếu không giới hạn)</span>
+                  <span className="min-w-0 flex-1 text-sm leading-snug text-mist sm:flex-none">ảnh yêu thích (để trống nếu không giới hạn)</span>
                 </label>
               )}
             </div>
@@ -470,6 +493,11 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
               Đã chọn · <span className="font-semibold text-ink">{getTemplateMeta(templateId).name}</span>
             </p>
           </div>
+          <p className="mb-4 rounded-xl border border-line bg-canvas px-4 py-3 text-sm leading-relaxed text-mist">
+            <span className="font-semibold text-ink">Chọn tại đây:</span> bấm nút chính{" "}
+            <span className="font-semibold text-ink">Chọn giao diện</span> trên thẻ bạn muốn.{" "}
+            <span className="font-semibold text-ink">Xem thử</span> (hoặc bấm ảnh mẫu) chỉ mở bản xem như khách — không thay thế việc chọn.
+          </p>
           <div>
             <TemplateSelector
               selected={templateId}
@@ -485,9 +513,6 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
             <Icon name="arrow-left" className="h-4 w-4" /> Quay lại
           </button>
           <span className="hidden flex-1 sm:block" />
-          <button type="button" onClick={() => setPreviewId(templateId)} className={cn(ui.secondary, step === 1 && "hidden")}>
-            <Icon name="eye" className="h-4 w-4" /> Xem trước giao diện
-          </button>
           <button type="button" disabled={saving} onClick={() => void save("draft")} className={ui.secondary}>
             Lưu bản nháp
           </button>
@@ -499,7 +524,16 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
       {previewId ? (
         <TemplatePreview
           templateId={previewId}
-          srcFor={(candidate: string) => (existing ? previewSrc(existing, candidate) : `/templates/${candidate}/demo?embed=1`)}
+          srcFor={(candidate: string) =>
+            existing
+              ? previewSrc(existing, candidate)
+              : templateDemoSrc(candidate, {
+                  title: values.name,
+                  customer: values.customerName,
+                  occasion: values.occasion,
+                  shootingDate: values.shootingDate,
+                })
+          }
           selectedId={templateId}
           onSelect={chooseTemplate}
           onClose={() => setPreviewId(null)}

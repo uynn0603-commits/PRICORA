@@ -110,7 +110,7 @@ export function PaymentDialog({
       onClick={(event) => event.target === event.currentTarget && !busy && onClose()}
     >
       <div
-        className="max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:p-6"
+        className="max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-surface p-5 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="payment-dialog-title"
@@ -136,7 +136,7 @@ export function PaymentDialog({
         </div>
 
         {!configured || !bank ? (
-          <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="mt-5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100">
             <p className="font-semibold">Chưa có thông tin tài khoản nhận tiền</p>
             <p className="mt-1 text-amber-800">
               Quản trị nền tảng chưa cấu hình tài khoản ngân hàng VietQR. Vui lòng liên hệ quản trị viên để cập nhật trước khi chuyển khoản.
@@ -152,7 +152,7 @@ export function PaymentDialog({
               <img
                 src={qrSrc}
                 alt={`Mã VietQR chuyển khoản ${formatVND(target.price)}`}
-                className="mt-3 w-full max-w-[230px] rounded-xl border border-line bg-white object-contain"
+                className="mt-3 w-full max-w-[230px] rounded-xl border border-line bg-surface object-contain"
               />
               <p className="mt-2.5 text-xs text-mist">Mã QR đã điền sẵn số tiền và nội dung chuyển khoản.</p>
             </div>
@@ -160,7 +160,7 @@ export function PaymentDialog({
             <div className="flex flex-col justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-mist">Thông tin chuyển khoản</p>
-                <div className="mt-1 divide-y divide-line rounded-xl border border-line bg-white px-3.5">
+                <div className="mt-1 divide-y divide-line rounded-xl border border-line bg-surface px-3.5">
                   <div className="flex items-center justify-between gap-3 py-2 text-sm">
                     <span className="shrink-0 text-mist">Ngân hàng</span>
                     <span className="truncate font-semibold text-ink">{bankLabel(bank.bankId)}</span>
@@ -183,7 +183,7 @@ export function PaymentDialog({
                   type="button"
                   onClick={() => inputRef.current?.click()}
                   disabled={busy}
-                  className="mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-line bg-white px-3.5 py-3 text-left hover:bg-canvas"
+                  className="mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-line bg-surface px-3.5 py-3 text-left hover:bg-canvas"
                 >
                   {previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element

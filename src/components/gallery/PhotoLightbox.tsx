@@ -69,6 +69,10 @@ export function closeLightbox() {
   if (state) set(null);
 }
 
+export function isLightboxOpen() {
+  return state !== null;
+}
+
 export function openLightbox(
   photos: Photo[],
   index = 0,

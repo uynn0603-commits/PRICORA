@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FieldError, SelectField, TextArea, TextField } from "@/components/ui/fields";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { Icon } from "@/components/ui/Icon";
 import { photoSrc } from "@/lib/media";
 import {
@@ -246,13 +247,15 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                             <div className="min-w-0 flex-1 space-y-2">
                               <input className={ui.input} value={item.caption} placeholder="Chú thích" onChange={(event) => setPhoto(index, { caption: event.target.value })} />
                               <div className="flex flex-wrap items-center gap-2">
-                                <select className={`${ui.input} h-9 w-auto`} value={item.kind} onChange={(event) => setPhoto(index, { kind: event.target.value })} aria-label="Loại ảnh">
-                                  {PHOTO_KINDS.map((kind) => (
-                                    <option key={kind.id} value={kind.id}>
-                                      {kind.label}
-                                    </option>
-                                  ))}
-                                </select>
+                                <SelectMenu
+                                  id={`photo-kind-${index}`}
+                                  value={item.kind}
+                                  onChange={(event) => setPhoto(index, { kind: event.target.value })}
+                                  size="compact"
+                                  className="w-auto min-w-[8.5rem]"
+                                  options={PHOTO_KINDS.map((kind) => ({ value: kind.id, label: kind.label }))}
+                                  aria-label="Loại ảnh"
+                                />
                                 <label className="flex items-center gap-2 text-xs font-semibold text-ink">
                                   <input type="checkbox" checked={item.visible} onChange={(event) => setPhoto(index, { visible: event.target.checked })} />
                                   Hiện trên thiệp

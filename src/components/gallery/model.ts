@@ -89,7 +89,14 @@ export function toGalleryModel(
     description: album.description || "",
     templateId: isTemplateId(requested) ? requested : DEFAULT_TEMPLATE_ID,
     studio: studio
-      ? { name: studio.name, slug: studio.slug, logoDataUrl: studio.settings?.logoDataUrl || "", slogan: studio.settings?.slogan || "" }
+      ? {
+          name: studio.name,
+          slug: studio.slug,
+          logoDataUrl: studio.settings?.logoDataUrl || "",
+          slogan: studio.settings?.slogan || "",
+          primaryColor: studio.settings?.primaryColor,
+          secondaryColor: studio.settings?.secondaryColor,
+        }
       : null,
     coverImage: coverSrc(album, 2400),
     coverPhoto,

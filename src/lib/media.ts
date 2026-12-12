@@ -143,6 +143,43 @@ export async function squareJpeg(file: File, edge = AVATAR_EDGE): Promise<Blob |
   }
 }
 
+// Portrait crop used as a template's cover on the chooser. 3:5, faces kept toward the top.
+export async function portraitJpeg(file: File, width = 600): Promise<Blob | null> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    return null;
+  }
+  try {
+    const height = Math.round((width * 5) / 3);
+    const target = 3 / 5;
+    const source = bitmap.width / bitmap.height;
+    let sx = 0;
+    let sy = 0;
+    let sw = bitmap.width;
+    let sh = bitmap.height;
+    if (source > target) {
+      sw = bitmap.height * target;
+      sx = (bitmap.width - sw) / 2;
+    } else {
+      sh = bitmap.width / target;
+      sy = Math.max(0, (bitmap.height - sh) * 0.15);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+    return await toJpeg(canvas, 0.86);
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

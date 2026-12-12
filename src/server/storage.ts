@@ -4,9 +4,10 @@ import { AwsClient } from "aws4fetch";
 import { sign, safeEqual } from "./crypto";
 import { env } from "./env";
 
-// Every object key starts with studios/<studioId>/ (album files) or users/<userId>/ (profile
-// photos), so a studio or account can never be handed a signed URL inside another's prefix.
-const KEY_RE = /^(studios|users)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_\/.-]+$/;
+// Album files live under studios/<studioId>/, profile photos under users/<userId>/,
+// and invitation-template covers under platform/templates/<templateId>/. A signed URL
+// is only minted for a key the caller is allowed to own.
+const KEY_RE = /^(?:(?:studios|users)\/[A-Za-z0-9_-]+|platform\/templates\/[a-z0-9-]+)\/[A-Za-z0-9_\/.-]+$/;
 const UPLOAD_TTL = 15 * 60;
 
 export const MAX_PHOTO_BYTES = 60 * 1024 * 1024;

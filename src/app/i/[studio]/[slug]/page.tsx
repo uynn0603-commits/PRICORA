@@ -6,6 +6,7 @@ import { resolveInvitation } from "@/server/invitations";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
+import { VINTAGE_BURGUNDY_TEMPLATE_ID } from "@/lib/vintage-burgundy-assets";
 
 type Params = Promise<{ studio: string; slug: string }>;
 
@@ -50,7 +51,14 @@ export default async function InvitationPage({ params }: { params: Params }) {
   }
   const shareUrl = `${await origin()}/i/${found.studioSlug}/${found.invitation.slug}`;
   const template = invitationTemplateId(found.invitation.templateId);
-  const background = template === "golden-letter" ? "bg-[#F7F1E7]" : template === TRADITIONAL_TEMPLATE_ID ? "bg-[#F7F1E8]" : "bg-[#EFE6DA]";
+  const background =
+    template === "golden-letter"
+      ? "bg-[#F7F1E7]"
+      : template === VINTAGE_BURGUNDY_TEMPLATE_ID
+        ? "bg-[#F6EFE4]"
+        : template === TRADITIONAL_TEMPLATE_ID
+          ? "bg-[#F8F3EC]"
+          : "bg-[#EFE6DA]";
   return (
     <main className={`min-h-screen ${background}`}>
       <InvitationView invitation={found.invitation} studioName={found.studioName} photos={found.photos} shareUrl={shareUrl} showBrand={found.showBrand} />

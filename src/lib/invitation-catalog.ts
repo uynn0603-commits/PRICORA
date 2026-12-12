@@ -10,6 +10,7 @@ export interface InvitationTemplateMeta {
   tagline: string;
   description: string;
   swatch: { bg: string; ink: string; accent: string };
+  featured?: boolean;
 }
 
 export const INVITATION_TEMPLATES: InvitationTemplateMeta[] = [
@@ -33,6 +34,15 @@ export const INVITATION_TEMPLATES: InvitationTemplateMeta[] = [
     tagline: "Thiệp truyền thống",
     description: "Nền kem, đỏ đô, lịch ngày cưới, hai gia đình và chỉ đường.",
     swatch: { bg: "#F7F1E8", ink: "#3A241C", accent: "#8C1D2C" },
+    featured: true,
+  },
+  {
+    id: "vintage-burgundy",
+    name: "Vintage Burgundy",
+    tagline: "Luxury Wedding",
+    description: "Nền ngà vintage, đỏ burgundy, hoa sẫm và phong bì mở thiệp.",
+    swatch: { bg: "#F6EFE4", ink: "#4D1417", accent: "#B99A62" },
+    featured: true,
   },
 ];
 
@@ -47,4 +57,36 @@ export function invitationTemplateId(id?: string): string {
 export function getInvitationTemplate(id?: string): InvitationTemplateMeta {
   const resolved = invitationTemplateId(id);
   return INVITATION_TEMPLATES.find((item) => item.id === resolved) || INVITATION_TEMPLATES[0];
+}
+
+// What the studio gallery and the platform screen share. Cover and visibility
+// come from the database; the swatch stays with the built-in design.
+export interface InvitationTemplateCard {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  featured: boolean;
+  enabled: boolean;
+  sortOrder: number;
+  coverUrl: string;
+  swatch: InvitationTemplateMeta["swatch"];
+}
+
+const BUILTIN_COVERS: Partial<Record<string, string>> = {
+  "vintage-burgundy": "/invitations/mau-1/envelope-cover.webp",
+};
+
+export function codeTemplateCards(): InvitationTemplateCard[] {
+  return INVITATION_TEMPLATES.map((meta, index) => ({
+    id: meta.id,
+    name: meta.name,
+    tagline: meta.tagline,
+    description: meta.description,
+    featured: Boolean(meta.featured),
+    enabled: true,
+    sortOrder: index,
+    coverUrl: BUILTIN_COVERS[meta.id] || "",
+    swatch: meta.swatch,
+  }));
 }

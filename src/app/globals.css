@@ -1,13 +1,32 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --brand-primary: #7552f6;
   --brand-secondary: #c94deb;
+  --brand-gradient: linear-gradient(135deg, #7552f6, #c94deb);
   --brand-accent: #ffb547;
   --brand-canvas: #f8f8fc;
+  --brand-surface: #ffffff;
+  --brand-surface-raised: #ffffff;
   --brand-ink: #191827;
   --brand-mist: #77758a;
   --brand-line: #ebeaf1;
+  --brand-contrast: #191827;
+  --brand-contrast-fg: #ffffff;
+}
+
+.dark {
+  --brand-canvas: #16141c;
+  --brand-surface: #211f28;
+  --brand-surface-raised: #2b2933;
+  --brand-ink: #eceaf2;
+  --brand-mist: #a8a3b8;
+  --brand-line: #343240;
+  --brand-accent: #e8b86d;
+  --brand-contrast: #eceaf2;
+  --brand-contrast-fg: #1a1822;
 }
 
 @theme inline {
@@ -16,9 +35,13 @@
   --color-secondary: var(--brand-secondary);
   --color-accent: var(--brand-accent);
   --color-canvas: var(--brand-canvas);
+  --color-surface: var(--brand-surface);
+  --color-surface-raised: var(--brand-surface-raised);
   --color-ink: var(--brand-ink);
   --color-mist: var(--brand-mist);
   --color-line: var(--brand-line);
+  --color-contrast: var(--brand-contrast);
+  --color-contrast-fg: var(--brand-contrast-fg);
 }
 
 html,
@@ -31,12 +54,16 @@ body {
   background: var(--brand-canvas);
   color: var(--brand-ink);
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  color-scheme: light;
+  color-scheme: light dark;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
   background: color-mix(in srgb, var(--brand-primary) 22%, white);
+}
+
+.dark ::selection {
+  background: color-mix(in srgb, var(--brand-primary) 40%, transparent);
 }
 
 button,
@@ -45,6 +72,81 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* Tailwind preflight uses default arrow on buttons; interactive controls show a hand. */
+button:not(:disabled),
+input[type="button"]:not(:disabled),
+input[type="submit"]:not(:disabled),
+input[type="reset"]:not(:disabled),
+input[type="file"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+summary,
+select:not(:disabled),
+label:has(> input[type="file"]:not(:disabled)),
+label:has(> input[type="checkbox"]:not(:disabled)),
+label:has(> input[type="radio"]:not(:disabled)) {
+  cursor: pointer;
+}
+
+button:disabled,
+input[type="button"]:disabled,
+input[type="submit"]:disabled,
+input[type="reset"]:disabled,
+[role="button"][aria-disabled="true"],
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* Nút primary gradient — hiệu ứng hover/active thống nhất (admin + gallery). */
+.btn-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-primary) 28%, transparent);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%);
+  transform: translateX(-125%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.07);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--brand-primary) 38%, transparent);
+  transform: translateY(-1px);
+}
+
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"])::after {
+  transform: translateX(125%);
+}
+
+.btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0) scale(0.985);
+  filter: brightness(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after {
+    display: none;
+  }
+
+  .btn-primary:hover:not(:disabled):not([aria-disabled="true"]),
+  .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: none;
+  }
 }
 
 .sidebar-panel {
@@ -72,7 +174,7 @@ textarea {
 }
 
 .sidebar-scroll:hover::-webkit-scrollbar-thumb {
-  background: #ebeaf1;
+  background: var(--brand-line);
 }
 
 .masonry {
@@ -119,6 +221,14 @@ textarea {
 
 @utility font-cormorant {
   font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+@utility font-lora {
+  font-family: Lora, Georgia, serif;
+}
+
+@utility font-script {
+  font-family: "Dancing Script", "Cormorant Garamond", cursive;
 }
 
 @utility font-inter {
@@ -388,14 +498,54 @@ textarea {
   }
 }
 
+@media (max-width: 767px) {
+  .album-masonry-tile {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+
+  .album-masonry-tile.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.5s ease,
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-masonry-tile {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+#template-root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .masonry-grid {
-  columns: 2;
-  column-gap: 8px;
+  columns: 1;
+  column-gap: 10px;
 }
 
 .masonry-grid > figure {
   break-inside: avoid;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+@media (min-width: 540px) {
+  .masonry-grid {
+    columns: 2;
+    column-gap: 10px;
+  }
+
+  .masonry-grid > figure {
+    margin-bottom: 10px;
+  }
 }
 
 @media (min-width: 768px) {

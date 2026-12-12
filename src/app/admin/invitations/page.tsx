@@ -90,7 +90,7 @@ export default function InvitationsPage() {
       ) : (
         <div className={`${ui.card} px-6 py-16 text-center`}>
           <p className="font-semibold">Chưa có thiệp nào</p>
-          <p className="mt-1 text-sm text-mist">Chọn một album cưới, điền tên cô dâu chú rể và gửi link cho khách.</p>
+          <p className="mt-1 text-sm text-mist">Chọn mẫu thiệp, rồi nhập thông tin khách và gửi link.</p>
           <Link href="/admin/invitations/new" className={`${ui.primary} mt-5`}>
             <Icon name="plus" className="h-4 w-4" /> Tạo thiệp đầu tiên
           </Link>

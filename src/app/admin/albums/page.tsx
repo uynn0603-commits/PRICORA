@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlbumGrid, AlbumList, type AlbumMoreHandler } from "@/components/albums/AlbumCard";
 import { PageHeader } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/Icon";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { statusLabel } from "@/components/ui/StatusBadge";
 import { cn, parseISODate } from "@/lib/format";
 import { confirmDialog, openMenu, toast } from "@/lib/overlay";
@@ -195,46 +196,39 @@ export default function AlbumsPage() {
             />
           </label>
           <div className="grid grid-cols-2 gap-3 sm:flex">
-            <span className="relative">
-              <select
-                value={filters.status}
-                onChange={(event) => writeFilters({ ...filters, status: event.target.value, page: 1 })}
-                className={cn(ui.input, "w-full appearance-none pr-9 sm:w-40")}
-              >
-                {["all", "published", "draft", "hidden", "expired"].map((status) => (
-                  <option key={status} value={status}>
-                    {status === "all" ? "Tất cả trạng thái" : statusLabel(status)}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mist">
-                <Icon name="chevron-down" className="h-4 w-4" />
-              </span>
-            </span>
-            <span className="relative">
-              <select
-                value={filters.range}
-                onChange={(event) => writeFilters({ ...filters, range: event.target.value, page: 1 })}
-                className={cn(ui.input, "w-full appearance-none pr-9 sm:w-40")}
-              >
-                <option value="all">Mọi thời gian</option>
-                <option value="30">30 ngày qua</option>
-                <option value="90">90 ngày qua</option>
-                <option value="year">Năm nay</option>
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mist">
-                <Icon name="chevron-down" className="h-4 w-4" />
-              </span>
-            </span>
+            <SelectMenu
+              id="album-filter-status"
+              value={filters.status}
+              onChange={(event) => writeFilters({ ...filters, status: event.target.value, page: 1 })}
+              className="w-full sm:w-40"
+              options={["all", "published", "draft", "hidden", "expired"].map((status) => ({
+                value: status,
+                label: status === "all" ? "Tất cả trạng thái" : statusLabel(status),
+              }))}
+              aria-label="Lọc trạng thái album"
+            />
+            <SelectMenu
+              id="album-filter-range"
+              value={filters.range}
+              onChange={(event) => writeFilters({ ...filters, range: event.target.value, page: 1 })}
+              className="w-full sm:w-40"
+              options={[
+                { value: "all", label: "Mọi thời gian" },
+                { value: "30", label: "30 ngày qua" },
+                { value: "90", label: "90 ngày qua" },
+                { value: "year", label: "Năm nay" },
+              ]}
+              aria-label="Lọc thời gian"
+            />
           </div>
-          <div className="flex rounded-xl border border-line bg-white p-1">
+          <div className="flex rounded-xl border border-line bg-surface p-1">
             {viewButton("grid", "Dạng lưới", "layout-grid")}
             {viewButton("list", "Dạng danh sách", "list")}
           </div>
         </div>
         <div>
           {slice.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+            <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-16 text-center">
               <p className="text-lg font-semibold">Không có album phù hợp</p>
               <p className="mt-2 text-sm text-mist">Hãy thử tên, trạng thái hoặc thời gian khác.</p>
               <button type="button" onClick={() => router.push("/admin/albums")} className={cn(ui.secondary, "mt-5")}>

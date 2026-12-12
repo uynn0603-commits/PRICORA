@@ -29,7 +29,7 @@ export function OverlayHost() {
           className="fixed inset-0 z-[75] grid place-items-center bg-ink/40 px-4"
           onClick={(event) => event.target === event.currentTarget && closeModal()}
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-6" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-surface p-6" role="dialog" aria-modal="true">
             <div className="flex items-start justify-between gap-4">
               <h2 className="text-lg font-semibold tracking-tight">{state.modal.title}</h2>
               <button type="button" onClick={closeModal} className="grid h-8 w-8 place-items-center rounded-lg text-mist hover:bg-canvas" aria-label="Đóng">
@@ -62,7 +62,7 @@ export function OverlayHost() {
             <div
               key={item.id}
               role="status"
-              className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_12px_40px_rgba(25,24,39,0.12)] transition-opacity duration-200"
+              className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-[0_12px_40px_rgba(25,24,39,0.12)] transition-opacity duration-200"
               style={{ opacity: item.leaving ? 0 : 1 }}
             >
               <span className={cn("mt-0.5", item.type === "error" ? "text-rose-600" : item.type === "info" ? "text-primary" : "text-emerald-600")}>
@@ -93,7 +93,7 @@ function Confirm() {
       className="fixed inset-0 z-[78] grid place-items-center bg-ink/40 px-4"
       onClick={(event) => event.target === event.currentTarget && confirm.resolve(false)}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div className="w-full max-w-md rounded-2xl bg-surface p-6" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <h2 id="confirm-title" className="text-lg font-semibold tracking-tight">
           {confirm.title}
         </h2>
@@ -152,7 +152,7 @@ function ContextMenu({ menu }: { menu: MenuState }) {
   return (
     <div
       ref={ref}
-      className="fixed z-[60] w-52 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_16px_40px_rgba(25,24,39,0.12)]"
+      className="fixed z-[60] w-52 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-[0_16px_40px_rgba(25,24,39,0.12)] dark:border-line dark:bg-surface-raised dark:shadow-[0_16px_48px_rgba(0,0,0,0.55)]"
       style={position ? { left: position.left, top: position.top } : { left: -9999, top: -9999 }}
     >
       {menu.items.map((item) => (
@@ -165,7 +165,9 @@ function ContextMenu({ menu }: { menu: MenuState }) {
           }}
           className={cn(
             "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm",
-            item.danger ? "text-rose-600 hover:bg-rose-50" : "text-ink hover:bg-canvas",
+            item.danger
+              ? "font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/15"
+              : "font-medium text-ink hover:bg-canvas dark:text-ink dark:hover:bg-canvas",
           )}
         >
           {item.icon ? <Icon name={item.icon} /> : <span className="w-4" />}

@@ -10,6 +10,7 @@ import { SelectionPanel, type SelectionFilter } from "@/components/albums/Select
 import { UploadZone, type UploadItem } from "@/components/albums/UploadZone";
 import { openLightbox } from "@/components/gallery/PhotoLightbox";
 import { Icon } from "@/components/ui/Icon";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { cn, plural } from "@/lib/format";
 import { photoSrc } from "@/lib/media";
 import { confirmDialog, toast } from "@/lib/overlay";
@@ -223,7 +224,7 @@ export default function PhotosPage() {
       <div className="z-20 -mx-4 mt-4 lg:sticky lg:top-16 border-y border-line bg-canvas/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 xl:-mx-8 xl:px-8">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold">
               <input
                 ref={selectAll}
                 type="checkbox"
@@ -252,7 +253,7 @@ export default function PhotosPage() {
               <button
                 type="button"
                 onClick={() => movePhoto(albumId, [...selected][0], -1)}
-                className="grid h-10 w-10 place-items-center rounded-l-xl border border-line bg-white text-ink hover:bg-canvas disabled:opacity-40"
+                className="grid h-10 w-10 place-items-center rounded-l-xl border border-line bg-surface text-ink hover:bg-canvas disabled:opacity-40"
                 disabled={!one}
                 aria-label="Chuyển lên trước"
                 title="Chuyển lên trước"
@@ -262,7 +263,7 @@ export default function PhotosPage() {
               <button
                 type="button"
                 onClick={() => movePhoto(albumId, [...selected][0], 1)}
-                className="-ml-px grid h-10 w-10 place-items-center rounded-r-xl border border-line bg-white text-ink hover:bg-canvas disabled:opacity-40"
+                className="-ml-px grid h-10 w-10 place-items-center rounded-r-xl border border-line bg-surface text-ink hover:bg-canvas disabled:opacity-40"
                 disabled={!one}
                 aria-label="Chuyển ra sau"
                 title="Chuyển ra sau"
@@ -270,31 +271,29 @@ export default function PhotosPage() {
                 <Icon name="chevron-right" className="h-4 w-4" />
               </button>
             </span>
-            <button type="button" onClick={() => void deleteSelected()} className={cn(ui.secondary, "text-rose-600 hover:bg-rose-50")} disabled={selected.size === 0}>
+            <button type="button" onClick={() => void deleteSelected()} className={cn(ui.secondary, "text-rose-600 hover:bg-rose-500/10 dark:hover:bg-rose-500/15")} disabled={selected.size === 0}>
               <Icon name="trash-2" className="h-4 w-4" /> Xóa
             </button>
           </div>
-          <label className="relative block w-full lg:w-48">
-            <select
-              value="manual"
-              onChange={(event) => {
-                const mode = event.target.value as SortMode;
-                if (mode === "manual") return;
-                sortPhotos(albumId, mode);
-                toast("Đã cập nhật thứ tự ảnh");
-              }}
-              className={cn(ui.input, "appearance-none pr-9")}
-            >
-              <option value="manual">Thứ tự tùy chỉnh</option>
-              <option value="newest">Mới nhất</option>
-              <option value="oldest">Cũ nhất</option>
-              <option value="name">Tên</option>
-              <option value="size">Dung lượng lớn nhất</option>
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mist">
-              <Icon name="chevron-down" className="h-4 w-4" />
-            </span>
-          </label>
+          <SelectMenu
+            id="photo-sort"
+            value="manual"
+            onChange={(event) => {
+              const mode = event.target.value as SortMode;
+              if (mode === "manual") return;
+              sortPhotos(albumId, mode);
+              toast("Đã cập nhật thứ tự ảnh");
+            }}
+            className="w-full lg:w-48"
+            options={[
+              { value: "manual", label: "Thứ tự tùy chỉnh" },
+              { value: "newest", label: "Mới nhất" },
+              { value: "oldest", label: "Cũ nhất" },
+              { value: "name", label: "Tên" },
+              { value: "size", label: "Dung lượng lớn nhất" },
+            ]}
+            aria-label="Sắp xếp ảnh"
+          />
         </div>
       </div>
       <div className="mt-4">
@@ -320,7 +319,7 @@ export default function PhotosPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+          <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-16 text-center">
             <p className="text-lg font-semibold">Chưa có ảnh nào</p>
             <p className="mt-2 text-sm text-mist">Hãy tải lên những ảnh đầu tiên của buổi chụp.</p>
           </div>

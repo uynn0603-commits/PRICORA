@@ -63,7 +63,7 @@ export function GeneralTab({ reload }: { reload: Reload }) {
       </label>
       <label className="block">
         <span className={ui.label}>Địa chỉ studio</span>
-        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-white focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-surface focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
           <span className="shrink-0 border-r border-line bg-canvas px-3 py-2.5 text-sm text-mist">picora.vn/s/</span>
           <input
             id="studioSlug"

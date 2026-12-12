@@ -24,6 +24,7 @@ import {
   studioUsage,
 } from "@/lib/store";
 import type { PaymentKind, PaymentRequest, PaymentStatus, Plan } from "@/lib/types";
+import { alert, badge, hoverRose } from "@/lib/semantic-ui";
 import { ui } from "@/lib/ui";
 import { PaymentDialog } from "./PaymentDialog";
 import type { Reload } from "./types";
@@ -31,9 +32,9 @@ import type { Reload } from "./types";
 const count = (value: number) => value.toLocaleString("vi-VN");
 
 const STATUS_BADGE: Record<PaymentStatus, { label: string; className: string }> = {
-  pending: { label: "Đợi quản trị viên xác nhận", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  approved: { label: "Đã duyệt", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  rejected: { label: "Từ chối", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  pending: { label: "Đợi quản trị viên xác nhận", className: badge.amber },
+  approved: { label: "Đã duyệt", className: badge.emerald },
+  rejected: { label: "Từ chối", className: badge.rose },
 };
 
 function Meter({ label, used, limit, format = count }: { label: string; used: number; limit: number | null; format?: (value: number) => string }) {
@@ -148,15 +149,15 @@ export function PlanTab({ reload }: { reload: Reload }) {
               </h2>
               {current.price > 0 && studio.planExpiresAt ? (
                 expired ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", badge.rose)}>
                     <Icon name="circle-alert" className="h-3.5 w-3.5" /> Đã hết hạn · {formatVNDate(studio.planExpiresAt)}
                   </span>
                 ) : expiringSoon ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", badge.amber)}>
                     <Icon name="clock" className="h-3.5 w-3.5" /> Sắp hết hạn ({daysLeft} ngày · đến {formatVNDate(studio.planExpiresAt)})
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", badge.emerald)}>
                     <Icon name="calendar" className="h-3.5 w-3.5" /> Hiệu lực đến {formatVNDate(studio.planExpiresAt)}
                   </span>
                 )
@@ -185,20 +186,20 @@ export function PlanTab({ reload }: { reload: Reload }) {
       </section>
 
       {pending ? (
-        <section className="mt-4 max-w-5xl rounded-2xl border border-amber-200 bg-amber-50/70 p-5">
+        <section className={cn("mt-4 max-w-5xl rounded-2xl p-5", alert.amber)}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
               <button
                 type="button"
                 onClick={() => previewReceipt(pending)}
-                className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-amber-200 bg-white"
+                className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-amber-500/35 bg-surface"
                 aria-label="Xem ảnh chuyển khoản"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pending.receiptUrl} alt="" className="h-full w-full object-cover" />
               </button>
               <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold", badge.amber)}>
                   <Icon name="clock" className="h-3.5 w-3.5" /> Đợi quản trị viên xác nhận
                 </span>
                 <p className="mt-1.5 text-sm font-semibold text-ink">
@@ -218,7 +219,7 @@ export function PlanTab({ reload }: { reload: Reload }) {
                 type="button"
                 disabled={cancellingId === pending.id}
                 onClick={() => void cancelPending(pending)}
-                className={cn(ui.secondary, "text-rose-600 hover:bg-rose-50")}
+                className={cn(ui.secondary, hoverRose)}
               >
                 <Icon name="x" className="h-4 w-4" /> Hủy yêu cầu
               </button>
@@ -233,7 +234,7 @@ export function PlanTab({ reload }: { reload: Reload }) {
           const upgrade = item.price > current.price;
           const waitingThis = pending?.targetPlanId === item.id;
           return (
-            <article key={item.id} className={`flex flex-col rounded-2xl border-2 bg-white p-5 ${active ? "border-primary" : "border-line"}`}>
+            <article key={item.id} className={`flex flex-col rounded-2xl border-2 bg-surface p-5 ${active ? "border-primary" : "border-line"}`}>
               <h3 className="text-lg font-semibold">{item.name}</h3>
               <p className="mt-1 text-sm text-mist">{item.description}</p>
               <p className="mt-4 text-2xl font-semibold tracking-tight">{formatPrice(item.price)}</p>

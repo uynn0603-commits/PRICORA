@@ -4,8 +4,9 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/Icon";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatBytes, formatDate, plural } from "@/lib/format";
+import { cn, formatBytes, formatDate, plural } from "@/lib/format";
 import { effectiveStatus, getPlan, isOwner, storageStats } from "@/lib/store";
+import { alert, statTone } from "@/lib/semantic-ui";
 import { ui } from "@/lib/ui";
 import { useStore, useTitle } from "@/lib/use-store";
 
@@ -26,7 +27,7 @@ export default function StoragePage() {
     <>
       <PageHeader title="Lưu trữ" description={`Xem mỗi album đang dùng bao nhiêu dung lượng trong gói ${plan.name} của studio.`} actions={planLink} />
       {stats.ratio >= 0.8 && (
-        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950">
+        <div className={cn("mb-4 rounded-2xl px-5 py-4 text-sm", alert.amber)}>
           <p className="font-semibold">Dung lượng sắp đầy</p>
           <p className="mt-1">
             Bạn đang dùng {percent}% trên tổng {formatBytes(stats.quota)} của gói {plan.name}. Hãy xóa những ảnh không còn cần giao, hoặc nâng cấp gói để có thêm dung lượng.
@@ -35,9 +36,9 @@ export default function StoragePage() {
       )}
       <section className="grid gap-4 md:grid-cols-3">
         {[
-          [`Dung lượng gói ${plan.name}`, formatBytes(stats.quota), "bg-violet-100 text-violet-600", "hard-drive"],
-          ["Đã sử dụng", formatBytes(stats.used), "bg-amber-100 text-amber-600", "image"],
-          ["Còn trống", formatBytes(stats.available), "bg-emerald-100 text-emerald-600", "circle-check"],
+          [`Dung lượng gói ${plan.name}`, formatBytes(stats.quota), statTone.violet, "hard-drive"],
+          ["Đã sử dụng", formatBytes(stats.used), statTone.amber, "image"],
+          ["Còn trống", formatBytes(stats.available), statTone.emerald, "circle-check"],
         ].map(([label, value, tone, icon]) => (
           <article key={label} className={`${ui.card} p-5`}>
             <span className="flex items-center justify-between gap-3">

@@ -4,7 +4,8 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { BROKEN_IMAGE } from "@/lib/media";
 import { closeTransient } from "@/lib/overlay";
-import { applyBrand, getSettings, hydrate } from "@/lib/store";
+import { applyColorMode, initColorModeListener, isColorModeRoute } from "@/lib/color-mode";
+import { applyBrand, getSettings, hydrate, studioBySlug } from "@/lib/store";
 import { closeLightbox, LightboxHost } from "./gallery/PhotoLightbox";
 import { OverlayHost } from "./ui/OverlayHost";
 
@@ -16,7 +17,17 @@ export function ClientRoot({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void hydrate().then(() => {
-      if (!location.pathname.startsWith("/s/") && !location.pathname.startsWith("/i/")) applyBrand(getSettings());
+      if (isColorModeRoute(location.pathname)) {
+        applyColorMode();
+        applyBrand(getSettings());
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.style.colorScheme = "light";
+        if (new URLSearchParams(location.search).get("embed") === "1") {
+          const slug = new URLSearchParams(location.search).get("studioSlug")?.trim() || "";
+          applyBrand(studioBySlug(slug)?.settings ?? getSettings());
+        }
+      }
       setMounted(true);
     });
     const onError = (event: Event) => {
@@ -29,12 +40,22 @@ export function ClientRoot({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("error", onError, true);
   }, []);
 
-  // Gallery pages apply the brand of the studio that owns the album themselves.
   useEffect(() => {
     closeTransient();
     closeLightbox();
-    if (!pathname.startsWith("/s/") && !pathname.startsWith("/i/")) applyBrand(getSettings());
     document.documentElement.classList.toggle("is-embedded", new URLSearchParams(location.search).get("embed") === "1");
+    if (isColorModeRoute(pathname)) {
+      applyColorMode();
+      applyBrand(getSettings());
+      return initColorModeListener();
+    }
+    document.documentElement.classList.remove("dark");
+    document.documentElement.style.colorScheme = "light";
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      const slug = new URLSearchParams(location.search).get("studioSlug")?.trim() || "";
+      applyBrand(studioBySlug(slug)?.settings ?? getSettings());
+    }
+    return undefined;
   }, [pathname]);
 
   if (!mounted) return null;
