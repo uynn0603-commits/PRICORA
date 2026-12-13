@@ -66,6 +66,11 @@ export function BrandingTab({ reload }: { reload: Reload }) {
   useEffect(() => () => applyBrand(getSettings()), []);
 
   if (!studio) return null;
+  const dirty =
+    logoChanged ||
+    slogan !== settings.slogan ||
+    primaryColor.hex.toUpperCase() !== settings.primaryColor.toUpperCase() ||
+    secondaryColor.hex.toUpperCase() !== settings.secondaryColor.toUpperCase();
 
   const pickLogo = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -149,7 +154,7 @@ export function BrandingTab({ reload }: { reload: Reload }) {
         <span className="mt-1.5 block text-xs text-mist">Hiển thị ở chân trang album của khách.</span>
       </label>
       <div className="flex justify-end">
-        <button type="submit" className={ui.primary}>
+        <button type="submit" disabled={!dirty} className={ui.primary}>
           Lưu thương hiệu
         </button>
       </div>

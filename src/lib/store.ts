@@ -4,6 +4,7 @@ import { studioSettings } from "./mock";
 import { getPlanById } from "./plans";
 import { isTemplateId } from "./catalog";
 import { codeTemplateCards, type InvitationTemplateCard } from "./invitation-catalog";
+import { HOUSES, type House } from "./invitation-content";
 import { makeVariants, portraitJpeg, squareJpeg } from "./media";
 import { daysUntil, parseISODate, toISODate } from "./format";
 import { toast } from "./overlay";
@@ -602,13 +603,22 @@ export function invitationsLoaded(): boolean {
   return invitations != null;
 }
 
-export function invitationPath(invitation: Pick<Invitation, "slug">): string {
+export function invitationPath(invitation: Pick<Invitation, "slug">, house?: House): string {
   const studio = currentStudio();
-  return `/i/${studio?.slug || "studio"}/${invitation.slug}`;
+  const param = HOUSES.find((item) => item.id === house)?.param;
+  return `/i/${studio?.slug || "studio"}/${invitation.slug}${param ? `?nha=${param}` : ""}`;
 }
 
-export function invitationUrl(invitation: Pick<Invitation, "slug">): string {
-  return `${location.origin}${invitationPath(invitation)}`;
+export function invitationUrl(invitation: Pick<Invitation, "slug">, house?: House): string {
+  return `${location.origin}${invitationPath(invitation, house)}`;
+}
+
+export function invitationFillPath(invitation: Pick<Invitation, "fillToken">): string {
+  return `/f/${invitation.fillToken}`;
+}
+
+export function invitationFillUrl(invitation: Pick<Invitation, "fillToken">): string {
+  return `${location.origin}${invitationFillPath(invitation)}`;
 }
 
 export async function loadInvitations(): Promise<void> {
@@ -960,6 +970,13 @@ async function editRequest(albumId: string, photoId: string, method: "PUT" | "DE
 export async function uploadCover(file: File): Promise<string> {
   const intent = await api<{ key: string; uploadUrl: string }>("/uploads/cover", { body: { name: file.name, type: file.type, size: file.size } });
   await uploadFile(intent.uploadUrl, file);
+  return intent.key;
+}
+
+export async function uploadGiftQr(file: File, fillToken?: string): Promise<string> {
+  const path = fillToken ? `/public/invitation-fill/${encodeURIComponent(fillToken)}/gift-qr` : "/invitations/gift-qr";
+  const intent = await api<{ key: string; uploadUrl: string }>(path, { body: { name: file.name, type: file.type, size: file.size } });
+  await withRetry(() => uploadFile(intent.uploadUrl, file));
   return intent.key;
 }
 

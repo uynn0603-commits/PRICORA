@@ -1,4 +1,5 @@
 import type { InvitationContent } from "@/lib/invitation-content";
+import type { InvitationFillChange } from "@/lib/invitation-fill";
 
 export type Role = "owner" | "staff";
 export type AlbumStatus = "published" | "draft" | "hidden";
@@ -177,6 +178,16 @@ export interface Plan {
 
 export type InvitationStatus = "published" | "draft";
 
+export interface InvitationWish {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: string;
+}
+
+export const WISH_NAME_MAX = 60;
+export const WISH_MESSAGE_MAX = 500;
+
 export interface Invitation {
   id: string;
   studioId: string;
@@ -199,6 +210,10 @@ export interface Invitation {
   photoIds: string[];
   // Structured Traditional Wedding fields. Empty for the older templates.
   content: InvitationContent;
+  fillToken: string;
+  fillChanges: InvitationFillChange[];
+  customerUpdatedAt: string;
+  fillSeenAt: string;
   createdAt: string;
   updatedAt: string;
 }

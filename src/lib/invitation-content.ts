@@ -5,8 +5,9 @@ export const TRADITIONAL_TEMPLATE_ID = "traditional-wedding";
 export const EVENT_TYPES = [
   { id: "engagement", label: "Lễ ăn hỏi" },
   { id: "ceremony", label: "Lễ thành hôn" },
-  { id: "groom-party", label: "Tiệc cưới nhà trai" },
-  { id: "bride-party", label: "Tiệc cưới nhà gái" },
+  { id: "vu-quy", label: "Lễ vu quy" },
+  { id: "groom-party", label: "Ăn cỗ nhà trai" },
+  { id: "bride-party", label: "Ăn cỗ nhà gái" },
   { id: "reception", label: "Tiệc báo hỷ" },
   { id: "other", label: "Khác" },
 ] as const;
@@ -27,12 +28,25 @@ const HTTPS = /^https:\/\/\S+$/;
 
 export const LIMITS = { photos: 24, events: 8, places: 8 } as const;
 
+export const GIFT_MODES = [
+  { id: "off", label: "Không hiện" },
+  { id: "vietqr", label: "Mã VietQR" },
+  { id: "image", label: "Ảnh QR tải lên" },
+] as const;
+
+export type GiftMode = (typeof GIFT_MODES)[number]["id"];
+
 export interface FamilySide {
   fatherName: string;
   motherName: string;
   familyAddress: string;
   hometown: string;
   familyImageId: string;
+  giftMode: GiftMode | "";
+  bankId: string;
+  bankAccount: string;
+  bankHolder: string;
+  bankQrKey: string;
 }
 
 export interface WeddingEvent {
@@ -80,7 +94,16 @@ export interface InvitationContent {
   calendarEnabled: boolean;
   calendarHighlightDate: string;
   places: WeddingPlace[];
+  houseMode: HouseMode;
 }
+
+export type HouseMode = "combined" | "split";
+export type House = "groom" | "bride";
+
+export const HOUSES: Array<{ id: House; label: string; param: string }> = [
+  { id: "groom", label: "Nhà trai", param: "trai" },
+  { id: "bride", label: "Nhà gái", param: "gai" },
+];
 
 export interface InvitationDraft {
   albumId: string;
@@ -118,11 +141,53 @@ function side(value: unknown): FamilySide {
     familyAddress: clip(row.familyAddress, 240),
     hometown: clip(row.hometown, 120),
     familyImageId: clip(row.familyImageId, 80),
+    giftMode: giftModeValue(row.giftMode),
+    bankId: clip(row.bankId, 20),
+    bankAccount: clip(row.bankAccount, 30).replace(/\s+/g, ""),
+    bankHolder: clip(row.bankHolder, 80).toUpperCase(),
+    bankQrKey: clip(row.bankQrKey, 200),
   };
 }
 
 export function emptyFamily(): FamilySide {
-  return { fatherName: "", motherName: "", familyAddress: "", hometown: "", familyImageId: "" };
+  return {
+    fatherName: "",
+    motherName: "",
+    familyAddress: "",
+    hometown: "",
+    familyImageId: "",
+    giftMode: "",
+    bankId: "",
+    bankAccount: "",
+    bankHolder: "",
+    bankQrKey: "",
+  };
+}
+
+function giftModeValue(value: unknown): GiftMode | "" {
+  return value === "off" || value === "vietqr" || value === "image" ? value : "";
+}
+
+export function giftModeOf(side: FamilySide): GiftMode {
+  if (side.giftMode === "off" || side.giftMode === "vietqr" || side.giftMode === "image") return side.giftMode;
+  if (side.bankQrKey) return "image";
+  if (side.bankId && side.bankAccount) return "vietqr";
+  return "off";
+}
+
+export function giftModeLabel(mode: GiftMode | ""): string {
+  return GIFT_MODES.find((item) => item.id === mode)?.label || "Không hiện";
+}
+
+export function hasGiftAccount(side: FamilySide): boolean {
+  const mode = giftModeOf(side);
+  if (mode === "image") return Boolean(side.bankQrKey);
+  if (mode === "vietqr") return Boolean(side.bankId && side.bankAccount);
+  return false;
+}
+
+export function giftQrSrc(key: string): string {
+  return key ? `/api/media/file/${key}` : "";
 }
 
 export function emptyContent(): InvitationContent {
@@ -143,6 +208,7 @@ export function emptyContent(): InvitationContent {
     calendarEnabled: true,
     calendarHighlightDate: "",
     places: [],
+    houseMode: "combined",
   };
 }
 
@@ -235,11 +301,13 @@ export function normalizeContent(value: unknown, dropEmpty = false): InvitationC
     calendarEnabled: row.calendarEnabled !== false,
     calendarHighlightDate: DATE_RE.test(highlight) ? highlight : "",
     places,
+    houseMode: row.houseMode === "split" ? "split" : "combined",
   };
 }
 
 export function isBlankContent(content: InvitationContent): boolean {
-  const family = (side: FamilySide) => side.fatherName || side.motherName || side.familyAddress || side.hometown || side.familyImageId;
+  const family = (side: FamilySide) =>
+    side.fatherName || side.motherName || side.familyAddress || side.hometown || side.familyImageId || side.bankAccount || side.bankQrKey || (side.giftMode && side.giftMode !== "off");
   return !(
     content.invitationTitle ||
     content.introduction ||
@@ -258,13 +326,36 @@ export function isBlankContent(content: InvitationContent): boolean {
   );
 }
 
+export function splitParentNames(value: string): { fatherName: string; motherName: string } {
+  const parts = String(value ?? "")
+    .split(/\s*[·•|,]\s*|\s+và\s+/i)
+    .map((part) => part.trim().replace(/^(Ông|Bà)\s+/i, ""))
+    .filter(Boolean);
+  if (parts.length >= 2) return { fatherName: parts[0].slice(0, 80), motherName: parts.slice(1).join(" ").slice(0, 80) };
+  return { fatherName: clip(parts[0] || "", 80), motherName: "" };
+}
+
+export function joinParentNames(side: Pick<FamilySide, "fatherName" | "motherName">): string {
+  return [side.fatherName, side.motherName].filter(Boolean).join(" · ").slice(0, 160);
+}
+
+export function fillFamilyFromParents(content: InvitationContent, groomParents: string, brideParents: string): InvitationContent {
+  const groomFilled = Boolean(content.groomFamily.fatherName || content.groomFamily.motherName);
+  const brideFilled = Boolean(content.brideFamily.fatherName || content.brideFamily.motherName);
+  return {
+    ...content,
+    groomFamily: groomFilled ? content.groomFamily : { ...content.groomFamily, ...splitParentNames(groomParents) },
+    brideFamily: brideFilled ? content.brideFamily : { ...content.brideFamily, ...splitParentNames(brideParents) },
+  };
+}
+
 export function contentFromLegacy(draft: InvitationDraft): InvitationContent {
   const content = emptyContent();
   content.invitationMessage = draft.message;
   content.closingMessage = draft.thankYou;
   content.coverImageId = draft.photoIds[0] || "";
-  content.groomFamily = { ...content.groomFamily, fatherName: draft.groomParents };
-  content.brideFamily = { ...content.brideFamily, fatherName: draft.brideParents };
+  content.groomFamily = { ...content.groomFamily, ...splitParentNames(draft.groomParents) };
+  content.brideFamily = { ...content.brideFamily, ...splitParentNames(draft.brideParents) };
   if (draft.venue || draft.address || draft.mapUrl || draft.weddingTime) {
     content.events = [
       {
@@ -301,17 +392,13 @@ export function contentPhotoIds(content: InvitationContent): string[] {
   return [...new Set(ids.filter(Boolean))].slice(0, LIMITS.photos);
 }
 
-function joinNames(side: FamilySide): string {
-  return [side.fatherName, side.motherName].filter(Boolean).join(" · ").slice(0, 160);
-}
-
 // Keeps the original columns in sync so the list, the public title and the older templates still work.
 export function mirroredFields(content: InvitationContent): Pick<InvitationDraft, "groomParents" | "brideParents" | "weddingTime" | "venue" | "address" | "mapUrl" | "message" | "thankYou" | "photoIds"> {
   const event = content.events.find((item) => item.venueName || item.venueAddress || item.mapUrl) || content.events[0];
   const place = content.places.find((item) => item.mapUrl) || content.places[0];
   return {
-    groomParents: joinNames(content.groomFamily),
-    brideParents: joinNames(content.brideFamily),
+    groomParents: joinParentNames(content.groomFamily),
+    brideParents: joinParentNames(content.brideFamily),
     weddingTime: event?.startTime || "",
     venue: event?.venueName || place?.name || "",
     address: event?.venueAddress || place?.address || "",
@@ -323,8 +410,12 @@ export function mirroredFields(content: InvitationContent): Pick<InvitationDraft
 }
 
 export function applyTraditionalMirror(draft: InvitationDraft): InvitationDraft {
-  if (draft.templateId !== TRADITIONAL_TEMPLATE_ID) return draft;
-  return { ...draft, ...mirroredFields(draft.content) };
+  const content = fillFamilyFromParents(draft.content, draft.groomParents, draft.brideParents);
+  const next = { ...draft, content };
+  if (next.templateId !== TRADITIONAL_TEMPLATE_ID) {
+    return { ...next, groomParents: joinParentNames(next.content.groomFamily), brideParents: joinParentNames(next.content.brideFamily) };
+  }
+  return { ...next, ...mirroredFields(next.content) };
 }
 
 export function countdownClock(draft: Pick<InvitationDraft, "weddingDate" | "content">): string {
@@ -346,8 +437,49 @@ function familyStarted(side: FamilySide): boolean {
   return Boolean(side.fatherName || side.motherName || side.familyAddress || side.hometown || side.familyImageId);
 }
 
-export type GroupId = "general" | "bride" | "groom" | "events" | "letter" | "photos" | "calendar" | "maps";
+export type GroupId = "general" | "houses" | "events" | "letter" | "photos" | "calendar" | "maps";
 export type GroupFill = "empty" | "partial" | "ready";
+
+const HOUSE_EVENT_TYPES = new Set(["ceremony", "vu-quy", "groom-party", "bride-party"]);
+const OWN_EVENT_TYPES: Record<House, string[]> = { groom: ["ceremony", "groom-party"], bride: ["vu-quy", "bride-party"] };
+
+export function houseFromParam(value: unknown): House | null {
+  return HOUSES.find((item) => item.param === value)?.id || null;
+}
+
+export function houseLabel(house: House): string {
+  return HOUSES.find((item) => item.id === house)?.label || "";
+}
+
+type HouseView = Pick<InvitationDraft, "weddingDate" | "weddingTime" | "venue" | "address" | "mapUrl" | "content">;
+
+// One house's thiệp: drops the other house's ceremony, feast, map links and gift box.
+export function invitationForHouse<T extends HouseView>(invitation: T, house: House): T {
+  const content = invitation.content;
+  const ceremony = content.events.find((event) => event.type === "ceremony");
+  const own = OWN_EVENT_TYPES[house];
+  const events = content.events.filter((event) => !HOUSE_EVENT_TYPES.has(event.type) || own.includes(event.type));
+  const kept = new Set(events.map((event) => event.id));
+  const mine = own.flatMap((type) => events.filter((event) => event.type === type));
+  const dated = mine.find((event) => event.date);
+  const placed = mine.find((event) => event.venueName || event.venueAddress || event.mapUrl);
+  const other = house === "groom" ? "brideFamily" : "groomFamily";
+  return {
+    ...invitation,
+    weddingDate: ceremony?.date || invitation.weddingDate,
+    weddingTime: ceremony?.startTime || invitation.weddingTime,
+    venue: placed ? placed.venueName : invitation.venue,
+    address: placed ? placed.venueAddress : invitation.address,
+    mapUrl: placed ? placed.mapUrl : invitation.mapUrl,
+    content: {
+      ...content,
+      events,
+      places: content.places.filter((place) => !place.eventId || kept.has(place.eventId)),
+      calendarHighlightDate: dated?.date || content.calendarHighlightDate,
+      [other]: { ...content[other], giftMode: "off", bankId: "", bankAccount: "", bankHolder: "", bankQrKey: "" },
+    },
+  };
+}
 
 export function groupFill(group: GroupId, draft: InvitationDraft): GroupFill {
   const content = draft.content;
@@ -357,9 +489,12 @@ export function groupFill(group: GroupId, draft: InvitationDraft): GroupFill {
     if (flags.some(Boolean) || content.introduction || content.studioLogoId || draft.musicUrl) return "partial";
     return "empty";
   }
-  if (group === "bride") return familyStarted(content.brideFamily) ? "ready" : "empty";
-  if (group === "groom") return familyStarted(content.groomFamily) ? "ready" : "empty";
-  if (group === "events") return content.events.length ? "ready" : "empty";
+  if (group === "houses") {
+    const houseEvent = content.events.some((event) => HOUSE_EVENT_TYPES.has(event.type) && (event.date || event.startTime || event.venueName || event.venueAddress || event.mapUrl));
+    if (familyStarted(content.brideFamily) || familyStarted(content.groomFamily) || houseEvent) return "ready";
+    return "empty";
+  }
+  if (group === "events") return content.events.some((event) => !HOUSE_EVENT_TYPES.has(event.type)) ? "ready" : "empty";
   if (group === "letter") return content.invitationMessage || content.invitationFrom || content.invitationNote || content.closingMessage ? "ready" : "empty";
   if (group === "photos") return content.photos.length ? "ready" : "empty";
   if (group === "calendar") {
@@ -376,30 +511,31 @@ function known(ids: Set<string> | null | undefined, id: string): boolean {
 // `knownPhotoIds` is null while the album list is still loading. Pass a set to reject photos from another album.
 export function fieldErrors(draft: InvitationDraft, knownPhotoIds?: Set<string> | null): Record<string, string> {
   const errors: Record<string, string> = {};
-  const content = draft.templateId === TRADITIONAL_TEMPLATE_ID ? draft.content : null;
+  const traditional = draft.templateId === TRADITIONAL_TEMPLATE_ID;
+  const content = traditional ? draft.content : null;
   if (!draft.groomName.trim()) errors.groomName = "Vui lòng nhập họ tên chú rể.";
   if (!draft.brideName.trim()) errors.brideName = "Vui lòng nhập họ tên cô dâu.";
   if (draft.weddingDate && !DATE_RE.test(draft.weddingDate)) errors.weddingDate = "Ngày cưới không hợp lệ.";
   if (draft.musicUrl && !HTTPS.test(draft.musicUrl)) errors.musicUrl = "Liên kết nhạc phải bắt đầu bằng https://.";
   if (draft.mapUrl && !HTTPS.test(draft.mapUrl)) errors.mapUrl = "Liên kết bản đồ phải bắt đầu bằng https://.";
+  draft.content.events.forEach((event, index) => {
+    if (event.mapUrl && !HTTPS.test(event.mapUrl)) errors[`events.${index}.mapUrl`] = "Liên kết bản đồ phải bắt đầu bằng https://.";
+    if (event.date && !DATE_RE.test(event.date)) errors[`events.${index}.date`] = "Ngày tổ chức không hợp lệ.";
+    if (event.startTime && !TIME_RE.test(event.startTime)) errors[`events.${index}.startTime`] = "Giờ bắt đầu không hợp lệ.";
+  });
   if (!content) return errors;
 
   const ids = contentPhotoIds(content);
   if (ids.length && !draft.albumId) errors.albumId = "Hãy chọn album trước khi chọn ảnh.";
   if (knownPhotoIds && ids.some((id) => !knownPhotoIds.has(id))) errors.albumId = "Một số ảnh không còn trong album. Vui lòng chọn lại.";
   if (content.calendarHighlightDate && !DATE_RE.test(content.calendarHighlightDate)) errors.calendarHighlightDate = "Ngày đánh dấu không hợp lệ.";
-  content.events.forEach((event, index) => {
-    if (event.mapUrl && !HTTPS.test(event.mapUrl)) errors[`events.${index}.mapUrl`] = "Liên kết bản đồ phải bắt đầu bằng https://.";
-    if (event.date && !DATE_RE.test(event.date)) errors[`events.${index}.date`] = "Ngày tổ chức không hợp lệ.";
-    if (event.startTime && !TIME_RE.test(event.startTime)) errors[`events.${index}.startTime`] = "Giờ bắt đầu không hợp lệ.";
-  });
   content.places.forEach((place, index) => {
     if (place.mapUrl && !HTTPS.test(place.mapUrl)) errors[`places.${index}.mapUrl`] = "Liên kết bản đồ phải bắt đầu bằng https://.";
   });
 
   if (draft.status !== "published") return errors;
   if (!content.invitationTitle.trim()) errors.invitationTitle = "Vui lòng nhập tiêu đề thiệp.";
-  if (!draft.weddingDate) errors.weddingDate = "Vui lòng nhập ngày cưới.";
+  if (!draft.weddingDate) errors.weddingDate = "Vui lòng nhập ngày lễ thành hôn hoặc lễ vu quy.";
   if (!content.coverImageId) errors.coverImageId = "Vui lòng chọn ảnh bìa.";
   else if (!known(knownPhotoIds, content.coverImageId)) errors.coverImageId = "Ảnh bìa không còn trong album.";
   if (!draft.albumId) errors.albumId = errors.albumId || "Hãy chọn album để lấy ảnh bìa.";
@@ -414,7 +550,7 @@ export function groupForError(key: string): GroupId {
   if (key.startsWith("events")) return "events";
   if (key.startsWith("places")) return "maps";
   if (key === "calendarHighlightDate") return "calendar";
-  if (key.startsWith("bride")) return "bride";
-  if (key.startsWith("groom")) return "groom";
+  if (key === "groomName" || key === "brideName") return "general";
+  if (key === "weddingDate" || key.startsWith("bride") || key.startsWith("groom")) return "houses";
   return "general";
 }

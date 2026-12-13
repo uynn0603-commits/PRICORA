@@ -172,7 +172,7 @@ function PasswordGate({
               />
             </label>
             <p className={`${error ? "" : "hidden "}text-sm font-medium text-rose-600`}>{error}</p>
-            <button type="submit" disabled={busy} className={`${ui.primary} h-11 w-full`}>
+            <button type="submit" disabled={busy || !password.trim()} className={`${ui.primary} h-11 w-full`}>
               {busy ? "Đang mở..." : "Xem album"}
             </button>
           </form>

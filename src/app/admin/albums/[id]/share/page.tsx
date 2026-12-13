@@ -181,7 +181,7 @@ export default function SharePage() {
               </span>
             </label>
             <div className="flex flex-wrap gap-2 pt-2">
-              <button type="submit" className={ui.primary}>
+              <button type="submit" disabled={password === (album.password || "") && expiry === (album.expiresAt || "")} className={ui.primary}>
                 Cập nhật cài đặt
               </button>
               <button type="button" onClick={extend} className={ui.secondary}>

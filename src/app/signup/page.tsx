@@ -21,6 +21,9 @@ export default function SignupPage() {
   const formRef = useRef<HTMLFormElement>(null);
   const [studioName, setStudioName] = useState("");
   const [studioSlug, setStudioSlug] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -98,8 +101,8 @@ export default function SignupPage() {
               <span className="mt-1.5 block text-xs text-mist">Khách hàng sẽ xem album tại địa chỉ này. Chỉ gồm chữ thường, số và dấu gạch ngang.</span>
               {errors.studioSlug && <span className="mt-1.5 text-xs font-medium text-rose-600">{errors.studioSlug}</span>}
             </label>
-            <TextField id="ownerName" label="Họ và tên" required autoComplete="name" error={errors.ownerName} />
-            <TextField id="email" label="Email" type="email" required autoComplete="email" error={errors.email} />
+            <TextField id="ownerName" label="Họ và tên" required autoComplete="name" error={errors.ownerName} value={ownerName} onChange={(event) => setOwnerName(event.target.value)} />
+            <TextField id="email" label="Email" type="email" required autoComplete="email" error={errors.email} value={email} onChange={(event) => setEmail(event.target.value)} />
             <TextField
               id="password"
               label="Mật khẩu"
@@ -108,8 +111,10 @@ export default function SignupPage() {
               autoComplete="new-password"
               hint="Ít nhất 6 ký tự."
               error={errors.password}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
             />
-            <button type="submit" disabled={busy} className={`${ui.primary} h-11 w-full`}>
+            <button type="submit" disabled={busy || !studioName.trim() || !studioSlug.trim() || !ownerName.trim() || !email.trim() || !password.trim()} className={`${ui.primary} h-11 w-full`}>
               {busy ? "Đang tạo studio..." : "Tạo studio"}
             </button>
           </form>

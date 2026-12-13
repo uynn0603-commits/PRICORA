@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FieldError, SelectField, TextArea, TextField } from "@/components/ui/fields";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { Icon } from "@/components/ui/Icon";
 import { photoSrc } from "@/lib/media";
+import { StudioHouseFields } from "./HouseFillCard";
 import {
   applyTraditionalMirror,
   emptyEvent,
@@ -22,19 +23,21 @@ import {
   type InvitationPhoto,
   type WeddingEvent,
 } from "@/lib/invitation-content";
+import { FILL_EVENT_TYPES } from "@/lib/invitation-fill";
 import type { Album, Photo } from "@/lib/types";
 import { ui } from "@/lib/ui";
 
 const GROUPS: Array<{ id: GroupId; title: string; hint: string; required?: boolean }> = [
-  { id: "general", title: "Thông tin chung", hint: "Tiêu đề, cô dâu chú rể, ngày cưới và ảnh bìa.", required: true },
-  { id: "bride", title: "Nhà gái", hint: "Để trống thì thiệp không hiện mục nhà gái." },
-  { id: "groom", title: "Nhà trai", hint: "Để trống thì thiệp không hiện mục nhà trai." },
-  { id: "events", title: "Lễ cưới", hint: "Thêm từng sự kiện. Có thể sắp xếp thứ tự." },
+  { id: "general", title: "Thông tin chung", hint: "Tiêu đề, cô dâu chú rể và ảnh bìa.", required: true },
+  { id: "houses", title: "Nhà trai & nhà gái", hint: "Bố mẹ, lễ thành hôn / vu quy, ăn cỗ, bản đồ và hộp quà. Cùng form với link điền của khách." },
+  { id: "events", title: "Sự kiện khác", hint: "Ăn hỏi, báo hỷ hoặc sự kiện thêm. Lễ và ăn cỗ hai nhà nằm ở mục trên." },
   { id: "letter", title: "Lời mời", hint: "Nội dung nhiều dòng. Mục nào trống sẽ không hiện." },
   { id: "photos", title: "Ảnh cưới", hint: "Chọn từ album, kéo thả để sắp xếp. Thiệp dùng ảnh đã thu nhỏ." },
-  { id: "calendar", title: "Lịch và đếm ngược", hint: "Lịch đánh dấu đúng ngày cưới. Giờ đếm lấy từ sự kiện trong ngày." },
-  { id: "maps", title: "Bản đồ", hint: "Nếu để trống, thiệp dùng địa điểm của các sự kiện." },
+  { id: "calendar", title: "Lịch và đếm ngược", hint: "Lịch đánh dấu ngày lễ thành hôn. Giờ đếm lấy từ sự kiện trong ngày." },
+  { id: "maps", title: "Bản đồ thêm", hint: "Nếu để trống, thiệp dùng địa điểm của hai nhà ở mục trên." },
 ];
+
+const EXTRA_EVENT_TYPES = EVENT_TYPES.filter((item) => !FILL_EVENT_TYPES.has(item.id));
 
 function Badge({ fill, required }: { fill: ReturnType<typeof groupFill>; required?: boolean }) {
   if (fill === "ready") return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{required ? "Đã đủ" : "Đã nhập"}</span>;
@@ -72,8 +75,17 @@ function clearImages(content: InvitationContent): InvitationContent {
   };
 }
 
-export function TraditionalForm({ draft, albums, photos, errors, onChange }: { draft: InvitationDraft; albums: Album[]; photos: Photo[]; errors: Record<string, string>; onChange: (next: InvitationDraft) => void }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({ general: true });
+function GuestMark({ on, children }: { on?: boolean; children: ReactNode }) {
+  return (
+    <div className={on ? "rounded-xl ring-2 ring-amber-400/80 ring-offset-2 ring-offset-surface" : ""}>
+      {children}
+      {on ? <p className="mt-1 text-xs font-semibold text-amber-800">Khách vừa sửa</p> : null}
+    </div>
+  );
+}
+
+export function TraditionalForm({ draft, albums, photos, errors, onChange, marks }: { draft: InvitationDraft; albums: Album[]; photos: Photo[]; errors: Record<string, string>; onChange: (next: InvitationDraft | ((current: InvitationDraft) => InvitationDraft)) => void; marks?: Set<string> }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({ general: true, houses: true });
   const content = draft.content;
 
   useEffect(() => {
@@ -83,9 +95,25 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
     setOpen((current) => ({ ...current, [group]: true }));
   }, [errors]);
 
-  const commit = (next: InvitationDraft) => onChange(applyTraditionalMirror(next));
+  useEffect(() => {
+    if (!marks?.size) return;
+    setOpen((current) => ({
+      ...current,
+      ...(marks.has("groomName") || marks.has("brideName") ? { general: true } : null),
+      ...(marks.has("groomFather") || marks.has("groomMother") || marks.has("brideFather") || marks.has("brideMother") || marks.has("groomCeremonyDate") || marks.has("groomPartyDate") || marks.has("brideCeremonyDate") || marks.has("bridePartyDate") || marks.has("groomVenue") || marks.has("brideVenue") || marks.has("groomMapUrl") || marks.has("brideMapUrl") || marks.has("groomGiftMode") || marks.has("brideGiftMode") || marks.has("groomBankQrKey") || marks.has("brideBankQrKey") ? { houses: true } : null),
+    }));
+  }, [marks]);
+
+  const commit = (next: InvitationDraft | ((current: InvitationDraft) => InvitationDraft)) => {
+    if (typeof next === "function") {
+      onChange((current) => applyTraditionalMirror(next(current)));
+      return;
+    }
+    onChange(applyTraditionalMirror(next));
+  };
   const setContent = (next: InvitationContent) => commit({ ...draft, content: next });
   const patch = (partial: Partial<InvitationDraft>) => commit({ ...draft, ...partial });
+  const extraEvents = content.events.map((event, index) => ({ event, index })).filter(({ event }) => !FILL_EVENT_TYPES.has(event.type));
 
   const setFamily = (side: "brideFamily" | "groomFamily", key: keyof InvitationContent["brideFamily"], value: string) => {
     setContent({ ...content, [side]: { ...content[side], [key]: value } });
@@ -134,10 +162,13 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                     <SelectField id="album" label="Album ảnh" value={draft.albumId} error={errors.albumId} options={[{ value: "", label: "Chọn album" }, ...albums.map((item) => ({ value: item.id, label: item.name }))]} onChange={(event) => commit({ ...draft, albumId: event.target.value, photoIds: [], content: clearImages(content) })} />
                     <TextField id="title" label="Tiêu đề thiệp" required value={content.invitationTitle} error={errors.invitationTitle} onChange={(event) => setContent({ ...content, invitationTitle: event.target.value })} />
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <TextField id="groom" label="Họ tên chú rể" required value={draft.groomName} error={errors.groomName} onChange={(event) => patch({ groomName: event.target.value })} />
-                      <TextField id="bride" label="Họ tên cô dâu" required value={draft.brideName} error={errors.brideName} onChange={(event) => patch({ brideName: event.target.value })} />
+                      <GuestMark on={marks?.has("groomName")}>
+                        <TextField id="groom" label="Họ tên chú rể" required value={draft.groomName} error={errors.groomName} onChange={(event) => patch({ groomName: event.target.value })} />
+                      </GuestMark>
+                      <GuestMark on={marks?.has("brideName")}>
+                        <TextField id="bride" label="Họ tên cô dâu" required value={draft.brideName} error={errors.brideName} onChange={(event) => patch({ brideName: event.target.value })} />
+                      </GuestMark>
                     </div>
-                    <TextField id="date" label="Ngày cưới" required type="date" value={draft.weddingDate} error={errors.weddingDate} onChange={(event) => patch({ weddingDate: event.target.value })} />
                     <div>
                       <p className={ui.label}>
                         Ảnh bìa <span className="text-primary">*</span>
@@ -153,15 +184,44 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                     <TextField id="music" label="Nhạc nền" value={draft.musicUrl} error={errors.musicUrl} placeholder="https://.../bai-hat.mp3" hint="Liên kết https. Khách bấm nút để nghe." onChange={(event) => patch({ musicUrl: event.target.value })} />
                   </>
                 ) : null}
-                {group.id === "bride" ? (
-                  <FamilyFields prefix="bride" side={content.brideFamily} photos={photos} onChange={(key, value) => setFamily("brideFamily", key, value)} />
-                ) : null}
-                {group.id === "groom" ? (
-                  <FamilyFields prefix="groom" side={content.groomFamily} photos={photos} onChange={(key, value) => setFamily("groomFamily", key, value)} />
+                {group.id === "houses" ? (
+                  <StudioHouseFields
+                    draft={draft}
+                    marks={marks}
+                    onChange={commit}
+                    extras={{
+                      groom: (
+                        <>
+                          <TextField id="groom-family-address" label="Địa chỉ gia đình" value={content.groomFamily.familyAddress} onChange={(event) => setFamily("groomFamily", "familyAddress", event.target.value)} />
+                          <TextField id="groom-hometown" label="Quê quán chú rể" value={content.groomFamily.hometown} onChange={(event) => setFamily("groomFamily", "hometown", event.target.value)} />
+                        </>
+                      ),
+                      bride: (
+                        <>
+                          <TextField id="bride-family-address" label="Địa chỉ gia đình" value={content.brideFamily.familyAddress} onChange={(event) => setFamily("brideFamily", "familyAddress", event.target.value)} />
+                          <TextField id="bride-hometown" label="Quê quán cô dâu" value={content.brideFamily.hometown} onChange={(event) => setFamily("brideFamily", "hometown", event.target.value)} />
+                        </>
+                      ),
+                    }}
+                    footer={{
+                      groom: (
+                        <div className={`space-y-3 border-t border-[#C5D4EA] pt-4`}>
+                          <p className="text-sm font-semibold text-[#2C241C]">Ảnh gia đình</p>
+                          <PhotoChoices photos={photos} value={content.groomFamily.familyImageId} onPick={(id) => setFamily("groomFamily", "familyImageId", id)} />
+                        </div>
+                      ),
+                      bride: (
+                        <div className={`space-y-3 border-t border-[#E8C9D1] pt-4`}>
+                          <p className="text-sm font-semibold text-[#2C241C]">Ảnh gia đình</p>
+                          <PhotoChoices photos={photos} value={content.brideFamily.familyImageId} onPick={(id) => setFamily("brideFamily", "familyImageId", id)} />
+                        </div>
+                      ),
+                    }}
+                  />
                 ) : null}
                 {group.id === "events" ? (
                   <>
-                    {content.events.map((event, index) => (
+                    {extraEvents.map(({ event, index }, order) => (
                       <article
                         key={event.id}
                         className="space-y-3 rounded-xl border border-line p-4"
@@ -178,7 +238,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-2 text-xs font-semibold text-mist">
-                            <Icon name="grip-vertical" className="h-4 w-4" /> Sự kiện {index + 1}
+                            <Icon name="grip-vertical" className="h-4 w-4" /> Sự kiện {order + 1}
                           </span>
                           <span className="flex gap-1">
                             <button type="button" className={ui.ghost} aria-label="Đưa lên" onClick={() => setContent({ ...content, events: moveItem(content.events, index, -1) })}>
@@ -194,7 +254,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <TextField id={`event-name-${event.id}`} label="Tên sự kiện" value={event.name} onChange={(input) => setEvent(index, { name: input.target.value })} />
-                          <SelectField id={`event-type-${event.id}`} label="Loại sự kiện" value={event.type} options={EVENT_TYPES.map((item) => ({ value: item.id, label: item.label }))} onChange={(input) => setEvent(index, { type: input.target.value })} />
+                          <SelectField id={`event-type-${event.id}`} label="Loại sự kiện" value={event.type} options={EXTRA_EVENT_TYPES.map((item) => ({ value: item.id, label: item.label }))} onChange={(input) => setEvent(index, { type: input.target.value })} />
                           <TextField id={`event-date-${event.id}`} label="Ngày tổ chức" type="date" value={event.date} error={errors[`events.${index}.date`]} onChange={(input) => setEvent(index, { date: input.target.value })} />
                           <TextField id={`event-time-${event.id}`} label="Giờ bắt đầu" type="time" value={event.startTime} error={errors[`events.${index}.startTime`]} onChange={(input) => setEvent(index, { startTime: input.target.value })} />
                         </div>
@@ -207,7 +267,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
                         </div>
                       </article>
                     ))}
-                    <button type="button" className={ui.secondary} disabled={content.events.length >= LIMITS.events} onClick={() => setContent({ ...content, events: [...content.events, { ...emptyEvent(), date: draft.weddingDate }] })}>
+                    <button type="button" className={ui.secondary} disabled={content.events.length >= LIMITS.events} onClick={() => setContent({ ...content, events: [...content.events, { ...emptyEvent(), type: "other", date: draft.weddingDate }] })}>
                       <Icon name="plus" className="h-4 w-4" /> Thêm sự kiện
                     </button>
                   </>
@@ -379,21 +439,4 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange }: { d
 
 function eventTypeName(id: string): string {
   return EVENT_TYPES.find((item) => item.id === id)?.label || "Sự kiện";
-}
-
-function FamilyFields({ prefix, side, photos, onChange }: { prefix: string; side: InvitationContent["brideFamily"]; photos: Photo[]; onChange: (key: keyof InvitationContent["brideFamily"], value: string) => void }) {
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id={`${prefix}-father`} label={prefix === "bride" ? "Họ tên bố cô dâu" : "Họ tên bố chú rể"} value={side.fatherName} onChange={(event) => onChange("fatherName", event.target.value)} />
-        <TextField id={`${prefix}-mother`} label={prefix === "bride" ? "Họ tên mẹ cô dâu" : "Họ tên mẹ chú rể"} value={side.motherName} onChange={(event) => onChange("motherName", event.target.value)} />
-      </div>
-      <TextField id={`${prefix}-address`} label="Địa chỉ gia đình" value={side.familyAddress} onChange={(event) => onChange("familyAddress", event.target.value)} />
-      <TextField id={`${prefix}-home`} label={prefix === "bride" ? "Quê quán cô dâu" : "Quê quán chú rể"} value={side.hometown} onChange={(event) => onChange("hometown", event.target.value)} />
-      <div>
-        <p className={ui.label}>Ảnh gia đình</p>
-        <PhotoChoices photos={photos} value={side.familyImageId} onPick={(id) => onChange("familyImageId", id)} />
-      </div>
-    </>
-  );
 }

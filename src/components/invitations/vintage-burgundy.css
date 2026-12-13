@@ -17,9 +17,6 @@
 
 .vb-theme .vb-paper {
   background-color: var(--vb-ivory);
-  background-image: url("/invitations/mau-1/papernote-background.webp");
-  background-size: cover;
-  background-position: center;
 }
 
 .vb-theme .vb-paper-light {
@@ -73,10 +70,210 @@
   opacity: 0.92;
 }
 
+.vb-theme .vb-envelope-back {
+  clip-path: inset(0 0 56% 0);
+  pointer-events: none;
+}
+
+.vb-theme .vb-envelope-photo {
+  box-shadow:
+    0 12px 26px rgb(40 8 10 / 0.28),
+    0 2px 6px rgb(40 8 10 / 0.16);
+}
+
+.vb-theme .vb-album-slide {
+  transition:
+    transform 0.7s cubic-bezier(0.22, 0.8, 0.3, 1),
+    opacity 0.7s ease;
+  will-change: transform, opacity;
+}
+
+.vb-lightbox {
+  animation: vb-lightbox-in 0.22s ease-out;
+}
+
+.vb-lightbox-image {
+  animation: vb-lightbox-image-in 0.3s ease-out;
+}
+
+@keyframes vb-lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vb-lightbox-image-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.vb-theme .vb-envelope-float {
+  animation: vb-envelope-bob 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.vb-theme .vb-envelope-float-flower {
+  animation-duration: 4.8s;
+  animation-delay: -1.6s;
+}
+
+@keyframes vb-envelope-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.vb-theme .vb-calendar-heart {
+  animation: vb-calendar-heartbeat 1.6s ease-in-out infinite;
+  transform-origin: 50% 55%;
+}
+
+.vb-theme .vb-calendar-heart-icon {
+  filter: drop-shadow(0 2px 4px rgb(90 18 24 / 0.35));
+}
+
+.vb-theme .vb-calendar-heart-ripple {
+  opacity: 0;
+  transform-origin: 50% 55%;
+  animation: vb-calendar-heart-ripple 1.6s ease-out infinite;
+}
+
+.vb-theme .vb-guestbook-card {
+  background: linear-gradient(180deg, #f8f3ec 0%, #f3ece2 100%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow:
+    0 18px 36px rgb(77 20 23 / 0.12),
+    0 2px 6px rgb(77 20 23 / 0.06);
+}
+
+.vb-theme .vb-guestbook-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(77 20 23 / 0.25) transparent;
+}
+
+.vb-theme .vb-gift-envelope {
+  animation: vb-gift-bob 3.6s ease-in-out infinite;
+}
+
+.vb-theme .vb-gift-envelope-right {
+  animation-duration: 4.2s;
+  animation-delay: -1.8s;
+}
+
+.vb-theme .vb-gift-sparkle {
+  animation: vb-gift-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes vb-gift-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes vb-gift-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(20deg);
+  }
+}
+
+.vb-gift-modal {
+  animation: vb-gift-modal-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes vb-gift-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vb-theme .vb-venue-panel {
+  animation: vb-venue-in 0.45s ease-out;
+}
+
+@keyframes vb-venue-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vb-calendar-heartbeat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.16);
+  }
+  24% {
+    transform: scale(1.04);
+  }
+  32% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes vb-calendar-heart-ripple {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-theme .vb-envelope-float,
+  .vb-theme .vb-calendar-heart,
+  .vb-theme .vb-venue-panel,
+  .vb-theme .vb-gift-envelope,
+  .vb-theme .vb-gift-sparkle,
+  .vb-gift-modal {
+    animation: none;
+  }
+
+  .vb-theme .vb-calendar-heart-ripple {
+    display: none;
+  }
+}
+
 .vb-theme .vb-castle-watermark {
   pointer-events: none;
-  opacity: 0.14;
+  user-select: none;
+  opacity: 0.16;
   mix-blend-mode: multiply;
+  filter: saturate(0.6);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 70%, transparent 100%);
 }
 
 .vb-theme .vb-input {
@@ -95,44 +292,12 @@
   outline-offset: 1px;
 }
 
-.vb-theme .vb-carousel {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding: 0.25rem 0.5rem 0.75rem;
-}
-
-.vb-theme .vb-carousel::-webkit-scrollbar {
-  display: none;
-}
-
-.vb-theme .vb-carousel-item {
-  flex: 0 0 72%;
-  scroll-snap-align: center;
-}
-
-.vb-theme .vb-carousel-item img {
-  box-shadow: var(--vb-shadow-soft);
-}
-
-.vb-theme .vb-carousel-item:only-child {
-  flex-basis: 78%;
-  margin-inline: auto;
-}
-
-@media (min-width: 480px) {
-  .vb-theme .vb-carousel-item {
-    flex-basis: 58%;
-  }
-
-  .vb-theme .vb-carousel-item:only-child {
-    flex-basis: 68%;
-  }
+.vb-theme.vb-cover-shell {
+  background-color: #4a0e0e;
 }
 
 .vb-theme .vb-cover {
+  min-height: 100%;
   background-color: #4a0e0e;
   background-image:
     radial-gradient(ellipse 130% 90% at 50% -10%, rgb(122 38 46 / 0.65), transparent 52%),
@@ -170,35 +335,60 @@
 }
 
 .vb-theme .vb-cover-card {
-  background-color: #fdf8f5;
-  background-image: url("/invitations/mau-1/papernote-background.webp");
-  background-size: cover;
-  background-position: center;
+  background-color: rgb(255 250 241 / 0.96);
   border: 1px solid rgb(255 255 255 / 55%);
 }
 
-.vb-theme .vb-cover-flower-tl {
-  top: 0;
-  left: 0;
-  height: 34%;
-  width: auto;
-  max-width: 46%;
-  transform: translate(-6%, -5%);
+.vb-theme .vb-cover-stage {
+  isolation: isolate;
 }
 
-.vb-theme .vb-cover-flower-br {
-  right: 0;
-  bottom: 0;
-  height: 36%;
+.vb-theme .vb-cover-spray {
+  position: absolute;
+  z-index: 1;
+  height: 40%;
   width: auto;
-  max-width: 48%;
-  transform: rotate(180deg) translate(-6%, -5%);
+  max-width: none;
+  object-fit: contain;
+  opacity: 0.8;
+  pointer-events: none;
+  user-select: none;
+}
+
+.vb-theme .vb-cover-spray-l {
+  top: 1%;
+  left: -10px;
+  translate: 6% 0;
+  rotate: 25deg;
+}
+
+.vb-theme .vb-cover-spray-r {
+  bottom: 1%;
+  right: -10px;
+  translate: -6% 0;
+  rotate: -25deg;
+  scale: -1 1;
+}
+
+@container (min-width: 36rem) {
+  .vb-theme .vb-cover-spray {
+    height: 66%;
+  }
+
+  .vb-theme .vb-cover-spray-l {
+    top: 2%;
+  }
+
+  .vb-theme .vb-cover-spray-r {
+    top: -1%;
+    bottom: auto;
+  }
 }
 
 .vb-theme .vb-cover-badge {
   box-shadow:
     0 6px 16px rgb(77 20 23 / 0.32),
-    0 0 0 4px rgb(255 235 228 / 0.15);
+    0 0 0 1px rgb(255 235 228 / 0.12);
   animation: vb-cover-badge-pulse 2.4s ease-in-out infinite;
 }
 
@@ -206,17 +396,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: 43px;
   min-width: 0;
-  padding: 0 1.5rem;
+  padding: 0 1.6rem;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #7a3438 0%, #5c1a1f 48%, #4d1417 100%);
+  background: linear-gradient(180deg, #6a2328 0%, #561419 48%, #4a1015 100%);
   color: #fcf6ef;
   font-family: Lora, Georgia, serif;
-  font-size: clamp(0.875rem, 3.4vw, 0.9375rem);
-  letter-spacing: 0.04em;
-  box-shadow: 0 12px 26px rgb(40 8 10 / 40%);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 22px rgb(40 8 10 / 38%);
   cursor: pointer;
 }
 
@@ -225,7 +416,66 @@
 }
 
 .vb-theme .vb-btn-cover-pulse {
-  animation: vb-cover-btn-pulse 2.2s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+}
+
+.vb-theme .vb-btn-cover-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgb(255 255 255 / 0.08) 42%,
+    rgb(255 255 255 / 0.55) 50%,
+    rgb(255 255 255 / 0.08) 58%,
+    transparent 68%
+  );
+  transform: translateX(-140%);
+  animation: vb-cover-btn-shine 2.2s linear infinite;
+}
+
+.vb-theme .vb-btn-wish {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  min-height: 42px;
+  padding: 0 1.5rem;
+  border: 1px solid rgb(255 250 241 / 0.9);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbf6ee 0%, #eadfce 100%);
+  color: #5a1218;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(11.5px, 3.3cqw, 13.5px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 3px rgb(239 230 220 / 0.18),
+    0 10px 22px rgb(0 0 0 / 0.22);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.vb-theme .vb-btn-wish:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 4px rgb(239 230 220 / 0.26),
+    0 14px 26px rgb(0 0 0 / 0.26);
+}
+
+.vb-theme .vb-btn-wish::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.1) 42%, rgb(255 255 255 / 0.85) 50%, rgb(255 255 255 / 0.1) 58%, transparent 68%);
+  transform: translateX(-140%);
+  animation: vb-cover-btn-shine 3.2s linear infinite;
+  pointer-events: none;
 }
 
 @keyframes vb-cover-badge-pulse {
@@ -234,21 +484,19 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.08);
+    transform: scale(1.03);
   }
 }
 
-@keyframes vb-cover-btn-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 10px 22px rgb(40 8 10 / 35%);
+@keyframes vb-cover-btn-shine {
+  0% {
+    transform: translateX(-140%);
   }
-  50% {
-    transform: scale(1.04);
-    box-shadow:
-      0 14px 28px rgb(40 8 10 / 42%),
-      0 0 20px rgb(255 200 200 / 0.2);
+  55% {
+    transform: translateX(140%);
+  }
+  100% {
+    transform: translateX(140%);
   }
 }
 
@@ -268,7 +516,8 @@
   }
 
   .vb-theme .vb-cover-badge,
-  .vb-theme .vb-btn-cover-pulse {
+  .vb-theme .vb-btn-cover-pulse::after,
+  .vb-theme .vb-btn-wish::after {
     animation: none;
   }
 }

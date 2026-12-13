@@ -10,7 +10,7 @@ import { TemplateSelector } from "@/components/template-selector/TemplateSelecto
 import { PageHeader, SelectField, TextArea, TextField } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/Icon";
 import { getTemplateMeta, suggestTemplateId } from "@/lib/catalog";
-import { cn, daysUntil, occasionLabel, slugify, toISODate } from "@/lib/format";
+import { cn, daysUntil, formDirty, occasionLabel, slugify, toISODate } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
 import { coverSrc } from "@/lib/media";
 import { confirmDialog, toast } from "@/lib/overlay";
@@ -137,6 +137,7 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
   const [cover, setCover] = useState<CoverPayload | null>(null);
   const [saving, setSaving] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [original, setOriginal] = useState({ values, templateId, hasCover: false });
 
   useEffect(() => {
     const first = Object.keys(errors)[0];
@@ -154,6 +155,7 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
   const studioSlug = currentStudio()?.slug || "studio";
   const slugPreview = existing ? `/s/${studioSlug}/${existing.slug || slugify(values.name) || "album"}` : `/s/${studioSlug}/${slugify(values.name) || "album"}`;
   const coverPreview = cover ? cover.preview : existing ? coverSrc(existing, 800) : "";
+  const dirty = formDirty({ values, templateId, hasCover: Boolean(cover) }, original);
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
 
@@ -256,6 +258,7 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
           return;
         }
         toast(input.status === "draft" ? "Đã lưu bản nháp" : "Đã lưu album");
+        setOriginal({ values, templateId, hasCover: Boolean(cover) });
         if (step === 1 && input.status === "draft") setStep(2);
         return;
       }
@@ -513,10 +516,10 @@ function AlbumFormBody({ existing }: { existing: Album | null }) {
             <Icon name="arrow-left" className="h-4 w-4" /> Quay lại
           </button>
           <span className="hidden flex-1 sm:block" />
-          <button type="button" disabled={saving} onClick={() => void save("draft")} className={ui.secondary}>
+          <button type="button" disabled={saving || !dirty} onClick={() => void save("draft")} className={ui.secondary}>
             Lưu bản nháp
           </button>
-          <button type="submit" disabled={saving} className={ui.primary}>
+          <button type="submit" disabled={saving || !dirty} className={ui.primary}>
             {saving ? "Đang lưu..." : mainLabel}
           </button>
         </div>

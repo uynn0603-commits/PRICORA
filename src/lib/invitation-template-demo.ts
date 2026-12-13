@@ -9,26 +9,38 @@ export function demoInvitation(templateId: string): Invitation {
   const groomName = "Minh Anh";
   const brideName = "Thùy Linh";
   const weddingDate = "2026-12-20";
+  const brideFamily = {
+    fatherName: "Lê Văn Bình",
+    motherName: "Phạm Thị Mai",
+    familyAddress: "456 Đường Sen, Quận 3, TP.HCM",
+    hometown: "Bến Tre",
+    familyImageId: "",
+    giftMode: "vietqr" as const,
+    bankId: "TCB",
+    bankAccount: "9988776655",
+    bankHolder: "LE THUY LINH",
+    bankQrKey: "",
+  };
+  const groomFamily = {
+    fatherName: "Nguyễn Văn An",
+    motherName: "Trần Thị Hoa",
+    familyAddress: "123 Đường Hoa, Quận 1, TP.HCM",
+    hometown: "Đồng Nai",
+    familyImageId: "",
+    giftMode: "vietqr" as const,
+    bankId: "VCB",
+    bankAccount: "1023456789",
+    bankHolder: "NGUYEN MINH ANH",
+    bankQrKey: "",
+  };
   const content =
     templateId === TRADITIONAL_TEMPLATE_ID || templateId === VINTAGE_BURGUNDY_TEMPLATE_ID
       ? {
           ...emptyContent(),
           invitationTitle: "Thiệp cưới Minh Anh & Thùy Linh",
           introduction: "Hai trái tim gặp nhau giữa muôn vàn nhịp sống. Chúng tôi trân trọng kính mời quý khách đến dự lễ thành hôn.",
-          brideFamily: {
-            fatherName: "Lê Văn Bình",
-            motherName: "Phạm Thị Mai",
-            familyAddress: "456 Đường Sen, Quận 3, TP.HCM",
-            hometown: "Bến Tre",
-            familyImageId: "",
-          },
-          groomFamily: {
-            fatherName: "Nguyễn Văn An",
-            motherName: "Trần Thị Hoa",
-            familyAddress: "123 Đường Hoa, Quận 1, TP.HCM",
-            hometown: "Đồng Nai",
-            familyImageId: "",
-          },
+          brideFamily,
+          groomFamily,
           events: [
             {
               id: "evt_demo",
@@ -49,7 +61,7 @@ export function demoInvitation(templateId: string): Invitation {
           calendarEnabled: true,
           calendarHighlightDate: weddingDate,
         }
-      : emptyContent();
+      : { ...emptyContent(), brideFamily, groomFamily };
 
   return {
     id: "inv_demo",
@@ -72,6 +84,10 @@ export function demoInvitation(templateId: string): Invitation {
     musicUrl: "",
     photoIds: [],
     content,
+    fillToken: "",
+    fillChanges: [],
+    customerUpdatedAt: "",
+    fillSeenAt: "",
     createdAt: "",
     updatedAt: "",
   };

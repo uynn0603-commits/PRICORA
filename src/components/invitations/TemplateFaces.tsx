@@ -39,9 +39,13 @@ function LetterFace() {
 
 function VintageBurgundyFace() {
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#4D1417] text-center text-[#FCF6EF]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/invitations/mau-1/envelope-background.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
+    <div
+      className="relative flex h-full flex-col overflow-hidden text-center text-[#FCF6EF]"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 130% 90% at 50% -10%, rgb(122 38 46 / 0.65), transparent 52%), linear-gradient(165deg, #5c181c 0%, #4a0e0e 38%, #3a080c 100%)",
+      }}
+    >
       <BurgundyFaceHearts />
       <BurgundyFaceCard />
     </div>
@@ -60,19 +64,19 @@ function BurgundyFaceHearts() {
 
 function BurgundyFaceCard() {
   return (
-    <div className="relative z-10 mx-auto mt-3 flex aspect-[4/3] w-[82%] flex-col items-center justify-center rounded-md border border-white/60 bg-[#FDF8F5] px-2 pb-2 pt-3 shadow-[0_8px_20px_rgb(0_0_0/0.35)]">
+    <div className="relative z-10 mx-auto my-auto flex aspect-[26/21] w-[86%] flex-col items-center justify-center overflow-hidden rounded-md border border-white/50 bg-[#FFFAF1] px-6 pb-2 pt-2.5 shadow-[0_10px_24px_rgb(0_0_0/0.4)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/invitations/mau-1/flower2-decoration.webp" alt="" className="pointer-events-none absolute -bottom-2 -left-3 h-14 w-9 object-contain" />
+      <img src="/invitations/mau-1/flower2-decoration.webp" alt="" className="pointer-events-none absolute -left-1 top-[2%] h-[66%] w-auto max-w-none translate-x-[6%] rotate-[25deg] object-contain opacity-80" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/invitations/mau-1/flower2-decoration.webp" alt="" className="pointer-events-none absolute -bottom-1 -right-3 h-14 w-9 scale-x-[-1] object-contain" />
-      <span className="relative mb-1 grid h-5 w-5 place-items-center rounded-full bg-[#4D1417] text-[7px] text-white">♥</span>
-      <p className="relative font-cormorant text-[11px] leading-tight text-[#4D1417]">
+      <img src="/invitations/mau-1/flower2-decoration.webp" alt="" className="pointer-events-none absolute -right-1 bottom-[35%] h-[66%] w-auto max-w-none -translate-x-[6%] -rotate-[25deg] -scale-x-100 object-contain opacity-80" />
+      <span className="relative mb-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#4D1417] text-[7px] text-white">♥</span>
+      <p className="relative font-cormorant text-[10px] leading-[1.05] text-[#4D1417]">
         An
-        <span className="block text-[9px] italic text-[#B99A72]">&amp;</span>
+        <span className="block text-[7px] leading-none">&amp;</span>
         Minh
       </p>
-      <p className="relative mt-0.5 font-cormorant text-[7px] text-[#7E5956]">20 tháng 12, 2026</p>
-      <p className="relative mt-1 font-lora text-[5px] uppercase tracking-[0.28em] text-[#7E5956]">Thân Mời</p>
+      <p className="relative mt-0.5 font-cormorant text-[6px] text-[#7E5956]">20 tháng 12, 2026</p>
+      <p className="relative mt-1 font-cormorant text-[6px] text-[#7E5956]">Thân Mời</p>
       <span className="relative mt-1 rounded-full bg-[#4D1417] px-2 py-0.5 font-lora text-[5px] text-[#FCF6EF]">Mở thiệp</span>
     </div>
   );

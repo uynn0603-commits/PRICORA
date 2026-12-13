@@ -1,4 +1,5 @@
 import { photoSrc } from "@/lib/media";
+import { splitParentNames } from "@/lib/invitation-content";
 import type { Invitation, Photo } from "@/lib/types";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
@@ -18,6 +19,38 @@ const MUTED = "text-[#2C241C]/60";
 
 function namesOf(invitation: Pick<Invitation, "groomName" | "brideName">) {
   return `${invitation.groomName} & ${invitation.brideName}`;
+}
+
+function ParentNames({
+  mutedClass,
+  fatherLabel,
+  motherLabel,
+  father,
+  mother,
+  fallback,
+}: {
+  mutedClass: string;
+  fatherLabel: string;
+  motherLabel: string;
+  father: string;
+  mother: string;
+  fallback: string;
+}) {
+  const names = [father, mother].filter(Boolean);
+  const split = splitParentNames(fallback);
+  const shown = names.length ? names : [split.fatherName, split.motherName].filter(Boolean);
+  const labels = names.length === 1 && !father && mother ? [motherLabel] : [fatherLabel, motherLabel];
+  if (!shown.length) return null;
+  return (
+    <div className="space-y-4">
+      {shown.map((name, index) => (
+        <div key={`${labels[index]}-${name}`}>
+          <p className={`text-[11px] uppercase tracking-[0.28em] ${mutedClass}`}>{labels[index] || fatherLabel}</p>
+          <p className="mt-2 font-playfair text-xl">{name}</p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function longDate(iso: string): string {
@@ -99,14 +132,22 @@ export function InvitationCard({ invitation, studioName, photos, shareUrl, showB
         <p className="font-playfair text-2xl italic text-[#9A7B4F]">Save the date</p>
         {invitation.message ? <p className="mx-auto mt-6 max-w-sm text-[15px] leading-8">{invitation.message}</p> : null}
         <div className="mt-10 grid gap-8 sm:grid-cols-2">
-          <div>
-            <p className={`text-[11px] uppercase tracking-[0.28em] ${MUTED}`}>Nhà trai</p>
-            <p className="mt-2 font-playfair text-xl">{invitation.groomParents || invitation.groomName}</p>
-          </div>
-          <div>
-            <p className={`text-[11px] uppercase tracking-[0.28em] ${MUTED}`}>Nhà gái</p>
-            <p className="mt-2 font-playfair text-xl">{invitation.brideParents || invitation.brideName}</p>
-          </div>
+          <ParentNames
+            mutedClass={MUTED}
+            fatherLabel="Bố chú rể"
+            motherLabel="Mẹ chú rể"
+            father={invitation.content?.groomFamily.fatherName || ""}
+            mother={invitation.content?.groomFamily.motherName || ""}
+            fallback={invitation.groomParents}
+          />
+          <ParentNames
+            mutedClass={MUTED}
+            fatherLabel="Bố cô dâu"
+            motherLabel="Mẹ cô dâu"
+            father={invitation.content?.brideFamily.fatherName || ""}
+            mother={invitation.content?.brideFamily.motherName || ""}
+            fallback={invitation.brideParents}
+          />
         </div>
       </Reveal>
 

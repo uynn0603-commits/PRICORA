@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { bankLabel, isBankConfigured, VIETQR_BANKS, vietQrUrl } from "@/lib/billing";
+import { formDirty } from "@/lib/format";
 import { toast } from "@/lib/overlay";
 import { savePlatformBank } from "@/lib/store";
 import type { PlatformBank } from "@/lib/types";
@@ -15,6 +16,12 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
   const [accountName, setAccountName] = useState(initial.accountName || "");
   const [transferPrefix, setTransferPrefix] = useState(initial.transferPrefix || "PICORA");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState({
+    bankId: initial.bankId || "MB",
+    bankAccount: initial.bankAccount || "",
+    accountName: initial.accountName || "",
+    transferPrefix: initial.transferPrefix || "PICORA",
+  });
 
   const previewBank: PlatformBank = {
     bankId,
@@ -32,6 +39,7 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
     const result = await savePlatformBank(previewBank);
     setSaving(false);
     if (!result.ok) return toast(result.error, "error");
+    setSaved({ bankId, bankAccount, accountName, transferPrefix });
     toast("Đã lưu tài khoản ngân hàng nhận tiền");
   };
 
@@ -96,7 +104,7 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
         </label>
 
         <div className="flex justify-end pt-2">
-          <button type="submit" disabled={saving} className={ui.primary}>
+          <button type="submit" disabled={saving || !formDirty({ bankId, bankAccount, accountName, transferPrefix }, saved)} className={ui.primary}>
             <Icon name="check" className="h-4 w-4" /> {saving ? "Đang lưu…" : "Lưu thông tin nhận tiền"}
           </button>
         </div>

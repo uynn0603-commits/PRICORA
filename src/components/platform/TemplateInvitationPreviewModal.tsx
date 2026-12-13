@@ -112,10 +112,27 @@ export function TemplateInvitationPreviewModal({
           </div>
         </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[#b3b0ab] [background-image:radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.07)_1px,transparent_0)] [background-size:20px_20px]">
+      <main
+        className={cn(
+          "min-h-0 flex-1",
+          template.id === "vintage-burgundy" && !entranceRevealed
+            ? "overflow-hidden bg-[#4a0e0e]"
+            : "overflow-y-auto bg-[#b3b0ab] [background-image:radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.07)_1px,transparent_0)] [background-size:20px_20px]",
+        )}
+      >
         <div
-          className="mx-auto min-h-full w-full transition-[max-width] duration-300 ease-out"
-          style={{ maxWidth: frame.maxWidth ? `${frame.maxWidth}px` : "1280px" }}
+          className={cn(
+            "mx-auto min-h-full w-full transition-[max-width] duration-300 ease-out",
+            template.id === "vintage-burgundy" && !entranceRevealed && "flex h-full flex-col",
+          )}
+          style={{
+            maxWidth:
+              template.id === "vintage-burgundy" && !entranceRevealed && !frame.maxWidth
+                ? "100%"
+                : frame.maxWidth
+                  ? `${frame.maxWidth}px`
+                  : "1280px",
+          }}
         >
           <InvitationView
             key={template.id}

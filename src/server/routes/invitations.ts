@@ -1,14 +1,17 @@
 import { Hono } from "hono";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { contentPhotoIds, fieldErrors, firstError, normalizeContent, TRADITIONAL_TEMPLATE_ID, type InvitationContent } from "@/lib/invitation-content";
+import { applyFillToContent, diffFill, fillColumns, fillFromInvitation, type InvitationFillValues } from "@/lib/invitation-fill";
 import { getPlanById } from "@/lib/plans";
-import type { InvitationStatus } from "@/lib/types";
+import { WISH_MESSAGE_MAX, WISH_NAME_MAX, type InvitationStatus, type InvitationWish } from "@/lib/types";
 import { requireActivePlan, requireStudio, studioOf, type AppEnv } from "../auth";
-import { newId } from "../crypto";
+import { newId, randomToken } from "../crypto";
 import { asStudio, asSystem, type Tx } from "../db";
+import { studioUsage } from "../data";
 import { listInvitationTemplates, templateSelectable } from "../invitation-templates";
-import { resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
+import { resolveFillInvitation, resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
 import { DATE_RE, slugify, str } from "../rules";
+import { deleteObjects, isImageObject, isValidKey, presignUpload } from "../storage";
 
 export const invitationRoutes = new Hono<AppEnv>();
 
@@ -99,6 +102,8 @@ async function readInput(tx: Tx, studioId: string, body: Record<string, unknown>
       ),
     );
     if (problem) return problem;
+    const giftProblem = giftKeysError(studioId, content);
+    if (giftProblem) return giftProblem;
     photoIds = contentPhotoIds(content);
     groomParents = [content.groomFamily.fatherName, content.groomFamily.motherName].filter(Boolean).join(" · ").slice(0, 160);
     brideParents = [content.brideFamily.fatherName, content.brideFamily.motherName].filter(Boolean).join(" · ").slice(0, 160);
@@ -110,6 +115,9 @@ async function readInput(tx: Tx, studioId: string, body: Record<string, unknown>
     resolvedMap = event?.mapUrl || place?.mapUrl || "";
     message = (content.invitationMessage || content.introduction).slice(0, 1000);
     thankYou = content.closingMessage.slice(0, 500);
+  } else if (content) {
+    const giftProblem = giftKeysError(studioId, content);
+    if (giftProblem) return giftProblem;
   }
   if (albumId) {
     const [album] = await tx`select 1 from albums where id = ${albumId} and studio_id = ${studioId}`;
@@ -185,7 +193,7 @@ invitationRoutes.post("/invitations", async (c) => {
     const id = newId("inv");
     const slug = await uniqueSlug(tx, studioId, `${input.groom_name}-${input.bride_name}`);
     const [row] = await tx<InvitationRow[]>`
-      insert into invitations ${tx(stored(tx, input, { id, studio_id: studioId, slug }))}
+      insert into invitations ${tx(stored(tx, input, { id, studio_id: studioId, slug, fill_token: randomToken(18) }))}
       returning *`;
     return c.json({ invitation: toInvitation(row) }, 201);
   });
@@ -202,9 +210,10 @@ invitationRoutes.put("/invitations/:id", async (c) => {
     const blocked = await templateSelectable(tx, input.template_id, existing.templateId);
     if (blocked) return c.json({ error: blocked }, 422);
     const [row] = await tx<InvitationRow[]>`
-      update invitations set ${tx(stored(tx, input))}, updated_at = now()
+      update invitations set ${tx(stored(tx, input))}, fill_seen_at = now(), updated_at = now()
       where id = ${existing.id}
       returning *`;
+    if (input.content) await deleteObjects(replacedGiftKeys(normalizeContent(existing.content), input.content));
     return c.json({ invitation: toInvitation(row) });
   });
 });
@@ -219,8 +228,247 @@ invitationRoutes.delete("/invitations/:id", async (c) => {
   return c.json({ ok: true });
 });
 
+const FILL_POSTS_PER_WINDOW = 8;
+const FILL_WINDOW_MS = 10 * 60 * 1000;
+const fillPosts = new Map<string, { count: number; until: number }>();
+
+function tooManyFills(key: string): boolean {
+  const now = Date.now();
+  const entry = fillPosts.get(key);
+  if (!entry || entry.until < now) {
+    fillPosts.set(key, { count: 1, until: now + FILL_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > FILL_POSTS_PER_WINDOW;
+}
+
+function readGiftMode(value: unknown): InvitationFillValues["groomGiftMode"] {
+  return value === "off" || value === "vietqr" || value === "image" ? value : "";
+}
+
+function fillClock(value: unknown): string {
+  const raw = str(value, 8);
+  const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
+  if (!match) return raw;
+  return `${match[1].padStart(2, "0")}:${match[2]}`;
+}
+
+function readFill(body: Record<string, unknown>): InvitationFillValues | string {
+  const values: InvitationFillValues = {
+    groomName: str(body.groomName, 80),
+    brideName: str(body.brideName, 80),
+    groomFather: str(body.groomFather, 80),
+    groomMother: str(body.groomMother, 80),
+    brideFather: str(body.brideFather, 80),
+    brideMother: str(body.brideMother, 80),
+    groomCeremonyDate: str(body.groomCeremonyDate, 10),
+    groomCeremonyTime: fillClock(body.groomCeremonyTime),
+    groomPartyDate: str(body.groomPartyDate, 10),
+    groomPartyTime: fillClock(body.groomPartyTime),
+    groomVenue: str(body.groomVenue, 160),
+    groomAddress: str(body.groomAddress, 240),
+    groomMapUrl: str(body.groomMapUrl, 500),
+    brideCeremonyDate: str(body.brideCeremonyDate, 10),
+    brideCeremonyTime: fillClock(body.brideCeremonyTime),
+    bridePartyDate: str(body.bridePartyDate, 10),
+    bridePartyTime: fillClock(body.bridePartyTime),
+    brideVenue: str(body.brideVenue, 160),
+    brideAddress: str(body.brideAddress, 240),
+    brideMapUrl: str(body.brideMapUrl, 500),
+    groomGiftMode: readGiftMode(body.groomGiftMode),
+    groomBankId: str(body.groomBankId, 20),
+    groomBankAccount: str(body.groomBankAccount, 30).replace(/\s+/g, ""),
+    groomBankHolder: str(body.groomBankHolder, 80).toUpperCase(),
+    groomBankQrKey: str(body.groomBankQrKey, 200),
+    brideGiftMode: readGiftMode(body.brideGiftMode),
+    brideBankId: str(body.brideBankId, 20),
+    brideBankAccount: str(body.brideBankAccount, 30).replace(/\s+/g, ""),
+    brideBankHolder: str(body.brideBankHolder, 80).toUpperCase(),
+    brideBankQrKey: str(body.brideBankQrKey, 200),
+  };
+  if (!values.groomName || !values.brideName) return "Vui lòng nhập tên chú rể và cô dâu.";
+  const dates = [values.groomCeremonyDate, values.groomPartyDate, values.brideCeremonyDate, values.bridePartyDate];
+  if (dates.some((value) => value && !DATE_RE.test(value))) return "Ngày không hợp lệ.";
+  if ([values.groomMapUrl, values.brideMapUrl].some((value) => value && !HTTPS.test(value))) return "Liên kết bản đồ phải bắt đầu bằng https://.";
+  return values;
+}
+
+const MAX_GIFT_QR_BYTES = 8 * 1024 * 1024;
+const GIFT_IMAGE_EXT = new Set(["jpg", "jpeg", "png", "webp"]);
+const GIFT_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function giftQrExt(name: string, type: string): string | null {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  if (!GIFT_IMAGE_EXT.has(ext) || (type && !GIFT_IMAGE_TYPES.has(type))) return null;
+  return ext === "jpeg" ? "jpg" : ext;
+}
+
+function isStudioGiftKey(studioId: string, key: string): boolean {
+  return isValidKey(key) && key.startsWith(`studios/${studioId}/invitations/`);
+}
+
+function giftKeysError(studioId: string, content: InvitationContent): string | null {
+  for (const key of [content.groomFamily.bankQrKey, content.brideFamily.bankQrKey]) {
+    if (key && !isStudioGiftKey(studioId, key)) return "Ảnh QR không hợp lệ.";
+  }
+  return null;
+}
+
+function replacedGiftKeys(previous: InvitationContent, next: InvitationContent): string[] {
+  const keys: string[] = [];
+  if (previous.groomFamily.bankQrKey && previous.groomFamily.bankQrKey !== next.groomFamily.bankQrKey) keys.push(previous.groomFamily.bankQrKey);
+  if (previous.brideFamily.bankQrKey && previous.brideFamily.bankQrKey !== next.brideFamily.bankQrKey) keys.push(previous.brideFamily.bankQrKey);
+  return keys;
+}
+
+function parseGiftQrFile(body: Record<string, unknown>): { ext: string; size: number } | string {
+  const ext = giftQrExt(String(body.name || ""), String(body.type || ""));
+  const size = Number(body.size) || 0;
+  if (!ext || size <= 0) return "Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.";
+  if (size > MAX_GIFT_QR_BYTES) return "Ảnh QR vượt quá 8 MB.";
+  return { ext, size };
+}
+
+invitationRoutes.post("/invitations/gift-qr", async (c) => {
+  const { studioId, planId } = studioOf(c);
+  const parsed = parseGiftQrFile(await c.req.json().catch(() => ({})));
+  if (typeof parsed === "string") return c.json({ error: parsed }, 422);
+  const usage = await asSystem((tx) => studioUsage(tx, studioId));
+  const plan = getPlanById(planId);
+  if (usage.storage + parsed.size > plan.storage) return c.json({ error: `Vượt dung lượng gói ${plan.name}` }, 422);
+  const key = `studios/${studioId}/invitations/gift-${newId("qr")}.${parsed.ext}`;
+  return c.json({ key, uploadUrl: await presignUpload(key) });
+});
+
+function fillPayload(studioName: string, invitation: ReturnType<typeof toInvitation>, closed: boolean) {
+  return { studioName, closed, form: fillFromInvitation(invitation) };
+}
+
+invitationRoutes.get("/public/invitation-fill/:token", async (c) => {
+  const found = await asSystem((tx) => resolveFillInvitation(tx, c.req.param("token")));
+  if (!found) return c.json({ error: "Không tìm thấy form điền thiệp." }, 404);
+  return c.json(fillPayload(found.studioName, found.invitation, !found.studioActive));
+});
+
+invitationRoutes.post("/public/invitation-fill/:token/gift-qr", async (c) => {
+  const parsed = parseGiftQrFile(await c.req.json().catch(() => ({})));
+  if (typeof parsed === "string") return c.json({ error: parsed }, 422);
+  const found = await asSystem((tx) => resolveFillInvitation(tx, c.req.param("token")));
+  if (!found) return c.json({ error: "Không tìm thấy form điền thiệp." }, 404);
+  if (!found.studioActive) return c.json({ error: "Studio đang tạm ngưng, form điền đã đóng." }, 409);
+  const usage = await asSystem((tx) => studioUsage(tx, found.invitation.studioId));
+  const plan = getPlanById(found.planId);
+  if (usage.storage + parsed.size > plan.storage) return c.json({ error: `Vượt dung lượng gói ${plan.name}` }, 422);
+  const key = `studios/${found.invitation.studioId}/invitations/gift-${newId("qr")}.${parsed.ext}`;
+  return c.json({ key, uploadUrl: await presignUpload(key) });
+});
+
+invitationRoutes.put("/public/invitation-fill/:token", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const values = readFill(body);
+  if (typeof values === "string") return c.json({ error: values }, 422);
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (tooManyFills(`${ip}:${c.req.param("token")}`)) {
+    return c.json({ error: "Bạn đã gửi khá nhiều lần. Vui lòng thử lại sau ít phút." }, 429);
+  }
+  return asSystem(async (tx) => {
+    const found = await resolveFillInvitation(tx, c.req.param("token"));
+    if (!found) return c.json({ error: "Không tìm thấy form điền thiệp." }, 404);
+    if (!found.studioActive) return c.json({ error: "Studio đang tạm ngưng, form điền đã đóng." }, 409);
+    const giftProblem = giftKeysError(found.invitation.studioId, {
+      ...found.invitation.content,
+      groomFamily: { ...found.invitation.content.groomFamily, bankQrKey: values.groomBankQrKey },
+      brideFamily: { ...found.invitation.content.brideFamily, bankQrKey: values.brideBankQrKey },
+    });
+    if (giftProblem) return c.json({ error: giftProblem }, 422);
+    const before = fillFromInvitation(found.invitation);
+    for (const key of [values.groomBankQrKey, values.brideBankQrKey]) {
+      if (!key || key === before.groomBankQrKey || key === before.brideBankQrKey) continue;
+      if (!(await isImageObject(key))) return c.json({ error: "Tệp QR không phải ảnh hợp lệ." }, 422);
+    }
+    const fields = diffFill(before, values);
+    if (!fields.length) return c.json({ ...fillPayload(found.studioName, found.invitation, false), unchanged: true });
+    const content = applyFillToContent(found.invitation.content, values);
+    const changes = [{ at: new Date().toISOString(), fields }, ...found.invitation.fillChanges].slice(0, 20);
+    const [row] = await tx<InvitationRow[]>`
+      update invitations set
+        ${tx(fillColumns(values, content))},
+        content = ${tx.json(content)},
+        fill_changes = ${tx.json(changes)},
+        customer_updated_at = now(),
+        updated_at = now()
+      where id = ${found.invitation.id}
+      returning *`;
+    await deleteObjects(replacedGiftKeys(found.invitation.content, content));
+    return c.json(fillPayload(found.studioName, toInvitation(row), false));
+  });
+});
+
 invitationRoutes.get("/public/:studio/invitations/:slug", async (c) => {
   const found = await asSystem((tx) => resolveInvitation(tx, c.req.param("studio"), c.req.param("slug")));
   if (!found) return c.json({ invitation: null }, 404);
   return c.json(found);
+});
+
+const WISH_LIST_LIMIT = 100;
+const WISH_POSTS_PER_WINDOW = 5;
+const WISH_WINDOW_MS = 10 * 60 * 1000;
+const wishPosts = new Map<string, { count: number; until: number }>();
+
+// Per-process limiter; enough to stop one guest from flooding a guestbook.
+function tooManyWishes(key: string): boolean {
+  const now = Date.now();
+  const entry = wishPosts.get(key);
+  if (!entry || entry.until < now) {
+    wishPosts.set(key, { count: 1, until: now + WISH_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > WISH_POSTS_PER_WINDOW;
+}
+
+async function publishedInvitation(tx: Tx, id: string) {
+  const [row] = await tx<Array<{ id: string; studioId: string }>>`
+    select i.id, i.studio_id from invitations i
+    join studios s on s.id = i.studio_id
+    where i.id = ${id} and i.status = 'published' and s.status = 'active'`;
+  return row || null;
+}
+
+function toWish(row: { id: string; name: string; message: string; createdAt: Date }): InvitationWish {
+  return { id: row.id, name: row.name, message: row.message, createdAt: row.createdAt.toISOString() };
+}
+
+invitationRoutes.get("/public/invitation-wishes/:id", async (c) => {
+  return asSystem(async (tx) => {
+    const invitation = await publishedInvitation(tx, c.req.param("id"));
+    if (!invitation) return c.json({ error: "Không tìm thấy thiệp." }, 404);
+    const rows = await tx<Array<{ id: string; name: string; message: string; createdAt: Date }>>`
+      select id, name, message, created_at from invitation_wishes
+      where invitation_id = ${invitation.id}
+      order by created_at desc
+      limit ${WISH_LIST_LIMIT}`;
+    return c.json({ wishes: rows.map(toWish) });
+  });
+});
+
+invitationRoutes.post("/public/invitation-wishes/:id", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const name = str(body.name, WISH_NAME_MAX);
+  const message = str(body.message, WISH_MESSAGE_MAX);
+  if (!name || !message) return c.json({ error: "Vui lòng nhập tên và lời chúc." }, 422);
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (tooManyWishes(`${ip}:${c.req.param("id")}`)) {
+    return c.json({ error: "Bạn đã gửi khá nhiều lời chúc. Vui lòng thử lại sau ít phút." }, 429);
+  }
+  return asSystem(async (tx) => {
+    const invitation = await publishedInvitation(tx, c.req.param("id"));
+    if (!invitation) return c.json({ error: "Không tìm thấy thiệp." }, 404);
+    const [row] = await tx<Array<{ id: string; name: string; message: string; createdAt: Date }>>`
+      insert into invitation_wishes (id, invitation_id, studio_id, name, message)
+      values (${newId("wsh")}, ${invitation.id}, ${invitation.studioId}, ${name}, ${message})
+      returning id, name, message, created_at`;
+    return c.json({ wish: toWish(row) }, 201);
+  });
 });

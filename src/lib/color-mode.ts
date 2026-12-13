@@ -30,7 +30,7 @@ function isEmbeddedPreview(): boolean {
 
 /** Guest pages and embedded previews keep their own art direction (always light tokens). */
 export function isColorModeRoute(pathname: string): boolean {
-  if (pathname.startsWith("/s/") || pathname.startsWith("/i/")) return false;
+  if (pathname.startsWith("/s/") || pathname.startsWith("/i/") || pathname.startsWith("/f/")) return false;
   if (isEmbeddedPreview()) return false;
   return true;
 }
@@ -54,4 +54,4 @@ export function initColorModeListener() {
 }
 
 /** Inline in root layout to avoid flash before hydration. */
-export const COLOR_MODE_BOOTSTRAP = `(function(){try{var p=location.pathname;if(p.indexOf('/s/')===0||p.indexOf('/i/')===0)return;if(location.search.indexOf('embed=1')!==-1)return;var m=localStorage.getItem('${STORAGE_KEY}')||'system';var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+export const COLOR_MODE_BOOTSTRAP = `(function(){try{var p=location.pathname;if(p.indexOf('/s/')===0||p.indexOf('/i/')===0||p.indexOf('/f/')===0)return;if(location.search.indexOf('embed=1')!==-1)return;var m=localStorage.getItem('${STORAGE_KEY}')||'system';var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;

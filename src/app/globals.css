@@ -138,6 +138,20 @@ select:disabled {
   filter: brightness(1.02);
 }
 
+.btn-primary:disabled,
+.btn-primary[aria-disabled="true"] {
+  background: color-mix(in srgb, var(--brand-ink) 14%, var(--brand-surface));
+  color: var(--brand-mist);
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.btn-primary:disabled::after,
+.btn-primary[aria-disabled="true"]::after {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-primary::after {
     display: none;

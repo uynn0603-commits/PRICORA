@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { SelectMenu } from "@/components/ui/SelectMenu";
@@ -16,6 +16,10 @@ export function MembersTab({ reload }: { reload: Reload }) {
   const plan = getPlan();
   const me = currentUser();
   const full = list.length >= plan.members;
+  const [memberName, setMemberName] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberPassword, setMemberPassword] = useState("");
+  const memberReady = Boolean(memberName.trim() && memberEmail.trim() && memberPassword.trim());
 
   const changeRole = async (userId: string, role: string) => {
     const result = await setMemberRole(userId, role);
@@ -49,6 +53,9 @@ export function MembersTab({ reload }: { reload: Reload }) {
     });
     if (!result.ok) return toast(result.error, "error");
     toast(result.existing ? `Đã thêm ${result.name} (tài khoản có sẵn)` : `Đã thêm ${result.name}`);
+    setMemberName("");
+    setMemberEmail("");
+    setMemberPassword("");
     reload("members");
   };
 
@@ -123,11 +130,11 @@ export function MembersTab({ reload }: { reload: Reload }) {
         ) : null}
         <label className="block">
           <span className={ui.label}>Họ và tên</span>
-          <input id="memberName" name="memberName" className={ui.input} />
+          <input id="memberName" name="memberName" className={ui.input} value={memberName} onChange={(event) => setMemberName(event.target.value)} />
         </label>
         <label className="block">
           <span className={ui.label}>Email</span>
-          <input id="memberEmail" name="memberEmail" type="email" className={ui.input} />
+          <input id="memberEmail" name="memberEmail" type="email" className={ui.input} value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} />
         </label>
         <label className="block" htmlFor="memberRole">
           <span className={ui.label}>Vai trò</span>
@@ -143,12 +150,12 @@ export function MembersTab({ reload }: { reload: Reload }) {
         </label>
         <label className="block">
           <span className={ui.label}>Mật khẩu tạm</span>
-          <input id="memberPassword" name="memberPassword" type="text" className={ui.input} placeholder="Ít nhất 6 ký tự" />
+          <input id="memberPassword" name="memberPassword" type="text" className={ui.input} placeholder="Ít nhất 6 ký tự" value={memberPassword} onChange={(event) => setMemberPassword(event.target.value)} />
           <span className="mt-1.5 block text-xs text-mist">
             Bản demo chưa gửi email mời. Hãy gửi mật khẩu này cho thành viên. Nếu email đã có tài khoản PICORA, người đó dùng mật khẩu hiện tại.
           </span>
         </label>
-        <button type="submit" className={`${ui.primary} w-full`} disabled={full}>
+        <button type="submit" className={`${ui.primary} w-full`} disabled={full || !memberReady}>
           <Icon name="plus" className="h-4 w-4" /> Thêm vào studio
         </button>
       </form>

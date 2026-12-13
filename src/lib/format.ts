@@ -136,6 +136,10 @@ export function isHex(value?: string | null): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(String(value || ""));
 }
 
+export function formDirty(current: unknown, original: unknown): boolean {
+  return JSON.stringify(current) !== JSON.stringify(original);
+}
+
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }

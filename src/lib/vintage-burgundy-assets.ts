@@ -10,7 +10,17 @@ export const VB_ASSETS = {
   paperNote: `${ROOT}/papernote-background.webp`,
   castle: `${ROOT}/castle-background.webp`,
   flowerCluster: `${ROOT}/flower2-decoration.webp`,
+  guestbookFlower: `${ROOT}/guestbook-flower.webp`,
+  giftCard: `${ROOT}/minimalism_darkred.webp`,
   flowerSide: `${ROOT}/minimalism_darkred.webp`,
+  samplePortrait: `${ROOT}/cdecf6cfe2eeb3cfd63829abde62f1066f10a364ec27d4c997c0f51012c8803e.webp`,
+  sampleAlbum: [
+    `${ROOT}/1cfc881768c6a5c42054d40c4239f4f56b59a159692734f3deb8e79fc55499d2.webp`,
+    `${ROOT}/a054d52f9d4d1ed606a4226463f555e359dee874ba7138eab94e10a18b39ddda.webp`,
+    `${ROOT}/09c78712bd94460430a8a633a8e72a0576016ea56e183d89d97c551649ee9ece.webp`,
+    `${ROOT}/d7695e2fed94d3347e78455624c26164a088b3a365bce422de1ef752fdcab2c1.webp`,
+    `${ROOT}/cdecf6cfe2eeb3cfd63829abde62f1066f10a364ec27d4c997c0f51012c8803e.webp`,
+  ],
   timeline: {
     cook: `${ROOT}/cook.webp`,
     cake: `${ROOT}/cake.webp`,

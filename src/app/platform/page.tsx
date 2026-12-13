@@ -56,14 +56,14 @@ function UsageCell({ used, limit }: { used: number; limit: number }) {
   const ratio = Math.min(1, used / limit);
   const tone = ratio >= 0.95 ? "bg-rose-500" : ratio >= 0.8 ? "bg-amber-500" : "bg-primary";
   return (
-    <>
-      <span className="block text-sm">
+    <span className="inline-flex min-w-[9.5rem] items-center gap-2.5 whitespace-nowrap text-sm">
+      <span>
         {formatBytes(used)} <span className="text-mist">/ {formatBytes(limit)}</span>
       </span>
-      <span className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full bg-line">
-        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(2, Math.round(ratio * 100))}%` }}></span>
+      <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-line">
+        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(2, Math.round(ratio * 100))}%` }} />
       </span>
-    </>
+    </span>
   );
 }
 

@@ -19,6 +19,7 @@ export function AccountTab({ reload }: { reload: Reload }) {
   const [error, setError] = useState("");
 
   if (!user) return null;
+  const dirty = name !== user.name || email !== user.email || Boolean(currentPassword || newPassword || confirmPassword);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -85,7 +86,7 @@ export function AccountTab({ reload }: { reload: Reload }) {
       </label>
       <p className={cn("text-sm font-medium text-rose-600", !error && "hidden")}>{error}</p>
       <div className="flex justify-end">
-        <button type="submit" className={ui.primary}>
+        <button type="submit" disabled={!dirty} className={ui.primary}>
           Lưu tài khoản
         </button>
       </div>

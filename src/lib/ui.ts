@@ -1,6 +1,6 @@
 export const ui = {
   primary:
-    "btn-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40",
+    "btn-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:pointer-events-none",
   secondary:
     "inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-canvas disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-40",
   ghost:

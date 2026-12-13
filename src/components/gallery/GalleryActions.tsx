@@ -126,7 +126,7 @@ export function GalleryRoot({
   return (
     <GalleryContext.Provider value={{ model, open, downloadAll }}>
       <div id="template-root" className={cn(className, "w-full min-w-0 max-w-full overflow-x-clip")}>
-        {selection ? <SelectionGuestHint albumId={model.id} /> : null}
+        {selection ? <SelectionGuestHint /> : null}
         {children}
         {selection ? <SelectionBar photos={model.allPhotos} onReview={review} /> : null}
       </div>

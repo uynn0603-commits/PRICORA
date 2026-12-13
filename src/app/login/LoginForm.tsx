@@ -139,7 +139,7 @@ export default function LoginForm({ demo = false }: { demo?: boolean }) {
               </button>
             </div>
             <p className={cn("text-sm font-medium text-rose-600", !error && "hidden")}>{error}</p>
-            <button type="submit" disabled={busy} className={`${ui.primary} h-11 w-full`}>
+            <button type="submit" disabled={busy || !email.trim() || !password.trim()} className={`${ui.primary} h-11 w-full`}>
               {busy ? "Đang đăng nhập..." : "Đăng nhập"}
             </button>
             </form>

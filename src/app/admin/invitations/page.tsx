@@ -8,7 +8,8 @@ import { copyText } from "@/lib/clipboard";
 import { formatDate } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/overlay";
 import { getInvitationTemplate } from "@/lib/invitation-catalog";
-import { deleteInvitation, getAlbum, invitationList, invitationUrl, invitationsLoaded, loadInvitations } from "@/lib/store";
+import { HOUSES } from "@/lib/invitation-content";
+import { deleteInvitation, getAlbum, invitationFillUrl, invitationList, invitationUrl, invitationsLoaded, loadInvitations } from "@/lib/store";
 import { ui } from "@/lib/ui";
 import { useStore, useTitle } from "@/lib/use-store";
 
@@ -56,10 +57,18 @@ export default function InvitationsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="truncate font-playfair text-2xl">{title}</h2>
-                    <p className="mt-1 text-sm text-mist">{item.weddingDate ? formatDate(item.weddingDate) : "Chưa có ngày"}</p>
+                    <p className="mt-1 text-sm text-mist">
+                      {item.weddingDate ? formatDate(item.weddingDate) : "Chưa có ngày"}
+                      {item.content.houseMode === "split" ? " · Tách 2 thiệp" : ""}
+                    </p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === "published" ? "bg-emerald-100 text-emerald-700" : "bg-canvas text-mist"}`}>
-                    {item.status === "published" ? "Đã xuất bản" : "Bản nháp"}
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.status === "published" ? "bg-emerald-100 text-emerald-700" : "bg-canvas text-mist"}`}>
+                      {item.status === "published" ? "Đã xuất bản" : "Bản nháp"}
+                    </span>
+                    {item.customerUpdatedAt && (!item.fillSeenAt || Date.parse(item.customerUpdatedAt) > Date.parse(item.fillSeenAt)) ? (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">Khách vừa sửa</span>
+                    ) : null}
                   </span>
                 </div>
                 <p className="mt-3 truncate text-sm text-mist">{getInvitationTemplate(item.templateId).name}</p>
@@ -68,17 +77,31 @@ export default function InvitationsPage() {
                   <Link href={`/admin/invitations/${item.id}`} className={ui.secondary}>
                     <Icon name="pencil" className="h-4 w-4" /> Sửa
                   </Link>
-                  {item.status === "published" ? (
+                  {item.fillToken ? (
                     <button
                       type="button"
                       className={ui.secondary}
                       onClick={() => {
-                        void copyText(invitationUrl(item)).then((ok) => toast(ok ? "Đã sao chép liên kết" : "Không sao chép được.", ok ? undefined : "error"));
+                        void copyText(invitationFillUrl(item)).then((ok) => toast(ok ? "Đã sao chép link điền cho khách" : "Không sao chép được.", ok ? undefined : "error"));
                       }}
                     >
-                      <Icon name="link" className="h-4 w-4" /> Sao chép link
+                      <Icon name="link" className="h-4 w-4" /> Link điền
                     </button>
                   ) : null}
+                  {item.status === "published"
+                    ? (item.content.houseMode === "split" ? HOUSES : [null]).map((house) => (
+                        <button
+                          key={house?.id || "all"}
+                          type="button"
+                          className={ui.secondary}
+                          onClick={() => {
+                            void copyText(invitationUrl(item, house?.id)).then((ok) => toast(ok ? "Đã sao chép liên kết" : "Không sao chép được.", ok ? undefined : "error"));
+                          }}
+                        >
+                          <Icon name="link" className="h-4 w-4" /> {house ? `Link ${house.label.toLowerCase()}` : "Sao chép link"}
+                        </button>
+                      ))
+                    : null}
                   <button type="button" className={ui.ghost} onClick={() => void remove(item.id, title)}>
                     <Icon name="trash-2" className="h-4 w-4" /> Xóa
                   </button>

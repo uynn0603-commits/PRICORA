@@ -79,6 +79,12 @@ function TemplateCard({
   };
 
   const locked = busy || saving;
+  const dirty =
+    name !== template.name ||
+    tagline !== template.tagline ||
+    description !== template.description ||
+    featured !== template.featured ||
+    enabled !== template.enabled;
 
   const startDrag = (event: DragEvent<HTMLButtonElement>) => {
     event.dataTransfer.effectAllowed = "move";
@@ -173,7 +179,7 @@ function TemplateCard({
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" className={`${ui.primary} shrink-0`} disabled={locked || !name.trim()} onClick={() => void save()}>
+          <button type="button" className={`${ui.primary} shrink-0`} disabled={locked || !dirty || !name.trim()} onClick={() => void save()}>
             Lưu mẫu
           </button>
           <button

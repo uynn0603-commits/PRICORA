@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { photoSrc } from "@/lib/media";
+import { splitParentNames } from "@/lib/invitation-content";
 import type { Photo } from "@/lib/types";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
@@ -13,6 +14,40 @@ const TEXT = "#55483E";
 
 function namesOf(groom: string, bride: string) {
   return `${groom} & ${bride}`;
+}
+
+function GoldenParents({
+  fatherLabel,
+  motherLabel,
+  father,
+  mother,
+  fallback,
+}: {
+  fatherLabel: string;
+  motherLabel: string;
+  father: string;
+  mother: string;
+  fallback: string;
+}) {
+  const names = [father, mother].filter(Boolean);
+  const split = splitParentNames(fallback);
+  const shown = names.length ? names : [split.fatherName, split.motherName].filter(Boolean);
+  const labels = names.length === 1 && !father && mother ? [motherLabel] : [fatherLabel, motherLabel];
+  if (!shown.length) return null;
+  return (
+    <div className="space-y-6 text-center">
+      {shown.map((name, index) => (
+        <div key={`${labels[index]}-${name}`}>
+          <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: GOLD }}>
+            {labels[index] || fatherLabel}
+          </p>
+          <p className="mt-3 font-cormorant text-2xl" style={{ color: INK }}>
+            {name}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function initials(groom: string, bride: string) {
@@ -285,22 +320,20 @@ export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBra
 
           <Reveal className="px-8 pb-16">
             <div className="grid gap-10 border-y border-[#B99A62]/25 py-10 sm:grid-cols-2">
-              <div className="text-center">
-                <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: GOLD }}>
-                  Nhà trai
-                </p>
-                <p className="mt-3 font-cormorant text-2xl" style={{ color: INK }}>
-                  {invitation.groomParents || invitation.groomName}
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="text-[11px] uppercase tracking-[0.28em]" style={{ color: GOLD }}>
-                  Nhà gái
-                </p>
-                <p className="mt-3 font-cormorant text-2xl" style={{ color: INK }}>
-                  {invitation.brideParents || invitation.brideName}
-                </p>
-              </div>
+              <GoldenParents
+                fatherLabel="Bố chú rể"
+                motherLabel="Mẹ chú rể"
+                father={invitation.content?.groomFamily.fatherName || ""}
+                mother={invitation.content?.groomFamily.motherName || ""}
+                fallback={invitation.groomParents}
+              />
+              <GoldenParents
+                fatherLabel="Bố cô dâu"
+                motherLabel="Mẹ cô dâu"
+                father={invitation.content?.brideFamily.fatherName || ""}
+                mother={invitation.content?.brideFamily.motherName || ""}
+                fallback={invitation.brideParents}
+              />
             </div>
           </Reveal>
 

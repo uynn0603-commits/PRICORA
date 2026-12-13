@@ -40,7 +40,7 @@ export const INVITATION_TEMPLATES: InvitationTemplateMeta[] = [
     id: "vintage-burgundy",
     name: "Vintage Burgundy",
     tagline: "Luxury Wedding",
-    description: "Nền ngà vintage, đỏ burgundy, hoa sẫm và phong bì mở thiệp.",
+    description: "Nền burgundy, bìa thiệp nổi với hoa hai bên và mở vào nội dung ngà vintage.",
     swatch: { bg: "#F6EFE4", ink: "#4D1417", accent: "#B99A62" },
     featured: true,
   },

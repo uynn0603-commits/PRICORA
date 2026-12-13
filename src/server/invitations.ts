@@ -1,5 +1,6 @@
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { contentPhotoIds, normalizeContent, TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
+import { parseFillChanges } from "@/lib/invitation-fill";
 import type { Invitation, InvitationStatus, Photo } from "@/lib/types";
 import type { Tx } from "./db";
 import { PHOTO_COLUMNS, toPhoto, type PhotoRow } from "./data";
@@ -25,6 +26,10 @@ export interface InvitationRow {
   musicUrl: string;
   photoIds: string[] | null;
   content: unknown;
+  fillToken: string;
+  fillChanges: unknown;
+  customerUpdatedAt: Date | null;
+  fillSeenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,6 +68,10 @@ export function toInvitation(row: InvitationRow): Invitation {
     musicUrl: row.musicUrl,
     photoIds: row.photoIds || [],
     content: normalizeContent(row.content),
+    fillToken: row.fillToken || "",
+    fillChanges: parseFillChanges(row.fillChanges),
+    customerUpdatedAt: row.customerUpdatedAt ? row.customerUpdatedAt.toISOString() : "",
+    fillSeenAt: row.fillSeenAt ? row.fillSeenAt.toISOString() : "",
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -100,4 +109,19 @@ export async function resolveInvitation(tx: Tx, studioSlug: string, slug: string
       return photo ? [photo] : [];
     }),
   };
+}
+
+export async function resolveFillInvitation(
+  tx: Tx,
+  token: string,
+): Promise<{ invitation: Invitation; studioName: string; studioActive: boolean; planId: string } | null> {
+  const clean = token.trim();
+  if (!clean || clean.length > 80) return null;
+  const [row] = await tx<Array<InvitationRow & { studioName: string; studioStatus: string; planId: string }>>`
+    select i.*, s.name as studio_name, s.status as studio_status, s.plan_id
+    from invitations i
+    join studios s on s.id = i.studio_id
+    where i.fill_token = ${clean}`;
+  if (!row) return null;
+  return { invitation: toInvitation(row), studioName: row.studioName, studioActive: row.studioStatus === "active", planId: row.planId };
 }
