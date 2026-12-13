@@ -6,11 +6,13 @@ import { useRef, useState, type FormEvent } from "react";
 import { AlbumNotFound } from "@/components/albums/AlbumNotFound";
 import { TemplateChip } from "@/components/albums/AlbumCard";
 import { PageHeader } from "@/components/ui/fields";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { Icon } from "@/components/ui/Icon";
 import { StatusBadge, statusLabel } from "@/components/ui/StatusBadge";
 import { copyText } from "@/lib/clipboard";
 import { cn, daysUntil, expiryPhrase, formatDate } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/overlay";
+import { alert } from "@/lib/semantic-ui";
 import { albumUrl, effectiveStatus, extendExpiration, galleryPath, getAlbum, updateAlbum } from "@/lib/store";
 import type { Album } from "@/lib/types";
 import { ui } from "@/lib/ui";
@@ -105,15 +107,25 @@ export default function SharePage() {
         title="Chia sẻ album"
         description={album.name}
         actions={
-          <Link href={galleryPath(album)} className={ui.secondary}>
-            <Icon name="eye" className="h-4 w-4" /> Mở album
-          </Link>
+          <>
+            <Link href={`/admin/invitations/new?album=${album.id}`} className={ui.secondary}>
+              <Icon name="mail" className="h-4 w-4" /> Tạo thiệp
+            </Link>
+            <Link href={galleryPath(album)} className={ui.secondary}>
+              <Icon name="eye" className="h-4 w-4" /> Mở album
+            </Link>
+          </>
         }
       />
       {published ? (
-        <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4">
-          <p className="font-semibold">Đã xuất bản album</p>
-          <p className="mt-1 text-sm text-mist">Liên kết cho khách đã sẵn sàng. Hãy sao chép và gửi kèm mật khẩu nếu bạn có đặt.</p>
+        <div className={cn("mb-4 rounded-2xl px-5 py-4", alert.emerald)} role="status">
+          <p className="flex items-center gap-2 font-semibold">
+            <Icon name="circle-check" className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+            Đã xuất bản album
+          </p>
+          <p className="mt-1 text-sm text-emerald-900/85 dark:text-emerald-100/90">
+            Liên kết cho khách đã sẵn sàng. Hãy sao chép và gửi kèm mật khẩu nếu bạn có đặt.
+          </p>
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-5">
@@ -161,15 +173,15 @@ export default function SharePage() {
               </span>
               <span className="mt-1.5 block text-xs text-mist">Xóa trống ô này để ai có liên kết cũng xem được.</span>
             </label>
-            <label className="block">
+            <label className="block" htmlFor="share-expiry">
               <span className={ui.label}>Ngày hết hạn</span>
-              <input type="date" value={expiry} onChange={(event) => setExpiry(event.target.value)} className={ui.input} />
+              <DatePicker id="share-expiry" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
               <span className="mt-1.5 block text-xs text-mist">
                 {album.expiresAt ? `${formatDate(album.expiresAt)} · ${expiryPhrase(days)}` : "Không có ngày kết thúc"}
               </span>
             </label>
             <div className="flex flex-wrap gap-2 pt-2">
-              <button type="submit" className={ui.primary}>
+              <button type="submit" disabled={password === (album.password || "") && expiry === (album.expiresAt || "")} className={ui.primary}>
                 Cập nhật cài đặt
               </button>
               <button type="button" onClick={extend} className={ui.secondary}>
@@ -178,7 +190,7 @@ export default function SharePage() {
               <button
                 type="button"
                 onClick={() => void toggleLink()}
-                className={cn(ui.secondary, status !== "hidden" && "text-rose-600 hover:bg-rose-50", "sm:ml-auto")}
+                className={cn(ui.secondary, status !== "hidden" && "text-rose-600 hover:bg-rose-500/10 dark:hover:bg-rose-500/15", "sm:ml-auto")}
               >
                 {status === "hidden" ? "Bật liên kết" : "Tắt liên kết"}
               </button>

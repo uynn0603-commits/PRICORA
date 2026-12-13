@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { bankLabel, isBankConfigured, VIETQR_BANKS, vietQrUrl } from "@/lib/billing";
+import { formDirty } from "@/lib/format";
 import { toast } from "@/lib/overlay";
 import { savePlatformBank } from "@/lib/store";
 import type { PlatformBank } from "@/lib/types";
@@ -14,6 +16,12 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
   const [accountName, setAccountName] = useState(initial.accountName || "");
   const [transferPrefix, setTransferPrefix] = useState(initial.transferPrefix || "PICORA");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState({
+    bankId: initial.bankId || "MB",
+    bankAccount: initial.bankAccount || "",
+    accountName: initial.accountName || "",
+    transferPrefix: initial.transferPrefix || "PICORA",
+  });
 
   const previewBank: PlatformBank = {
     bankId,
@@ -31,6 +39,7 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
     const result = await savePlatformBank(previewBank);
     setSaving(false);
     if (!result.ok) return toast(result.error, "error");
+    setSaved({ bankId, bankAccount, accountName, transferPrefix });
     toast("Đã lưu tài khoản ngân hàng nhận tiền");
   };
 
@@ -44,24 +53,17 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
           </p>
         </div>
 
-        <label className="block">
+        <label className="block" htmlFor="platform-bank">
           <span className={ui.label}>Ngân hàng</span>
-          <span className="relative block">
-            <select
-              value={bankId}
-              onChange={(event) => setBankId(event.target.value)}
-              className={`${ui.input} appearance-none pr-10`}
-            >
-              {VIETQR_BANKS.map((bank) => (
-                <option key={bank.id} value={bank.id}>
-                  {bank.shortName} ({bank.id}) — {bank.name}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mist">
-              <Icon name="chevron-down" className="h-4 w-4" />
-            </span>
-          </span>
+          <SelectMenu
+            id="platform-bank"
+            value={bankId}
+            onChange={(event) => setBankId(event.target.value)}
+            options={VIETQR_BANKS.map((bank) => ({
+              value: bank.id,
+              label: `${bank.shortName} (${bank.id}) — ${bank.name}`,
+            }))}
+          />
         </label>
 
         <label className="block">
@@ -102,7 +104,7 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
         </label>
 
         <div className="flex justify-end pt-2">
-          <button type="submit" disabled={saving} className={ui.primary}>
+          <button type="submit" disabled={saving || !formDirty({ bankId, bankAccount, accountName, transferPrefix }, saved)} className={ui.primary}>
             <Icon name="check" className="h-4 w-4" /> {saving ? "Đang lưu…" : "Lưu thông tin nhận tiền"}
           </button>
         </div>
@@ -113,7 +115,7 @@ export function PlatformBankTab({ initial }: { initial: PlatformBank }) {
         {configured ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrSrc} alt="Xem trước mã VietQR" className="mt-4 w-full max-w-[240px] rounded-xl border border-line bg-white object-contain" />
+            <img src={qrSrc} alt="Xem trước mã VietQR" className="mt-4 w-full max-w-[240px] rounded-xl border border-line bg-surface object-contain" />
             <p className="mt-3 text-sm font-semibold text-ink">{bankLabel(previewBank.bankId)}</p>
             <p className="font-mono text-xs text-mist">{previewBank.bankAccount}</p>
             {previewBank.accountName ? <p className="mt-0.5 text-xs font-medium text-ink">{previewBank.accountName}</p> : null}

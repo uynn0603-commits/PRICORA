@@ -3,11 +3,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { downloadAlbumZip } from "@/lib/download";
+import { cn } from "@/lib/format";
 import { toast } from "@/lib/overlay";
 import { ui } from "@/lib/ui";
 import { lightboxPhotos, type GalleryModel } from "./model";
 import { openLightbox } from "./PhotoLightbox";
-import { SelectionBar } from "./SelectionBar";
+import { SelectionBar, SelectionGuestHint } from "./SelectionBar";
 import { refreshSubmitted, startSelection, stopSelection } from "./selection";
 
 interface GalleryActions {
@@ -124,7 +125,8 @@ export function GalleryRoot({
 
   return (
     <GalleryContext.Provider value={{ model, open, downloadAll }}>
-      <div id="template-root" className={className}>
+      <div id="template-root" className={cn(className, "w-full min-w-0 max-w-full overflow-x-clip")}>
+        {selection ? <SelectionGuestHint /> : null}
         {children}
         {selection ? <SelectionBar photos={model.allPhotos} onReview={review} /> : null}
       </div>

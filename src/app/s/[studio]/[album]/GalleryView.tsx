@@ -5,11 +5,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { GalleryFooter } from "@/components/gallery/GalleryFooter";
+import { isLightboxOpen } from "@/components/gallery/PhotoLightbox";
+import { requestCloseAlbumPreview } from "@/components/gallery/StudioGalleryBar";
+import { StudioAlbumPreviewShell } from "@/components/gallery/StudioAlbumPreviewShell";
 import { toGalleryModel } from "@/components/gallery/model";
 import { getTemplateComponent } from "@/components/templates";
 import { Icon } from "@/components/ui/Icon";
 import { StudioLockup } from "@/components/ui/Logo";
-import { statusLabel } from "@/components/ui/StatusBadge";
 import { isTemplateId } from "@/lib/catalog";
 import { coverSrc } from "@/lib/media";
 import { applyBrand, getPublicGallery, loadPublicGallery, unlock, type GalleryState } from "@/lib/store";
@@ -70,11 +72,24 @@ export function GalleryView() {
     applyBrand(studio?.settings);
   }, [studio, version]);
 
+  const embedded = search.get("embed") === "1";
+
+  useEffect(() => {
+    if (!access.admin || !embedded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (isLightboxOpen()) return;
+      requestCloseAlbumPreview();
+      event.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [access.admin, embedded]);
+
   // Studio members may preview another template via ?template= before applying it;
   // clients always see the template saved on the album.
   const requested = search.get("template") ?? undefined;
   const override = access.admin && isTemplateId(requested) ? requested : undefined;
-  const embedded = search.get("embed") === "1";
   const ok = access.state === "ok";
   const model = useMemo(
     () => (ok && album ? toGalleryModel(album, { templateId: override, studio, preview: access.admin }) : null),
@@ -88,17 +103,19 @@ export function GalleryView() {
     return <PasswordGate album={album} studio={studio} studioSlug={params.studio} albumSlug={params.album} />;
   if (!model || !album) return <Unavailable state={access.state} studio={studio} />;
 
+  if (access.admin && !embedded) {
+    return (
+      <StudioAlbumPreviewShell
+        album={album}
+        studioSlug={params.studio}
+        albumSlug={params.album}
+        status={access.status}
+      />
+    );
+  }
+
   const Template = getTemplateComponent(model.templateId);
-  const banner =
-    access.admin && !embedded && access.status !== "published" ? (
-      <div className="bg-[#191827] px-4 py-2 text-center font-jakarta text-xs text-white">
-        Chế độ xem trước của studio. Khách hàng hiện thấy album ở trạng thái “{statusLabel(access.status)}”.{" "}
-        <Link href={`/admin/albums/${album.id}/share`} className="underline">
-          Chỉnh quyền truy cập
-        </Link>
-      </div>
-    ) : null;
-  return <Template model={model} banner={banner} />;
+  return <Template model={model} banner={null} />;
 }
 
 function PasswordGate({
@@ -155,7 +172,7 @@ function PasswordGate({
               />
             </label>
             <p className={`${error ? "" : "hidden "}text-sm font-medium text-rose-600`}>{error}</p>
-            <button type="submit" disabled={busy} className={`${ui.primary} h-11 w-full`}>
+            <button type="submit" disabled={busy || !password.trim()} className={`${ui.primary} h-11 w-full`}>
               {busy ? "Đang mở..." : "Xem album"}
             </button>
           </form>

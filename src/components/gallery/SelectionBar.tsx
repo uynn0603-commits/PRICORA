@@ -46,8 +46,8 @@ export function PickButton({ photoId, className = "" }: { photoId: string; class
         type="button"
         onClick={() => toggleFavorite(photoId)}
         aria-pressed={favorite}
-        aria-label={favorite ? "Bỏ yêu thích" : "Yêu thích"}
-        title={favorite ? "Bỏ yêu thích" : "Yêu thích"}
+        aria-label={favorite ? "Bỏ khỏi ảnh yêu thích" : "Thêm vào ảnh yêu thích"}
+        title={favorite ? "Bỏ yêu thích" : "Ảnh yêu thích — chọn ảnh bạn muốn nhận file hoặc in"}
         className={cn(tileButton, favorite ? "bg-white text-rose-500 shadow-sm" : "bg-black/40 text-white hover:bg-black/60")}
       >
         <Icon name="heart" className={cn("h-[18px] w-[18px]", favorite && "fill-current")} />
@@ -55,8 +55,8 @@ export function PickButton({ photoId, className = "" }: { photoId: string; class
       <button
         type="button"
         onClick={() => openNote(photoId)}
-        aria-label={done ? "Studio đã sửa, xem lại" : noted ? "Xem yêu cầu sửa" : "Yêu cầu sửa ảnh này"}
-        title={done ? "Đã sửa" : noted ? "Có yêu cầu sửa" : "Yêu cầu sửa"}
+        aria-label={done ? "Studio đã sửa, xem lại" : noted ? "Xem yêu cầu sửa" : "Yêu cầu studio chỉnh sửa ảnh này"}
+        title={done ? "Studio đã sửa ảnh này" : noted ? "Xem ghi chú chỉnh sửa" : "Yêu cầu sửa — ghi chú chỉnh da, màu, xóa vật thừa…"}
         className={cn(
           tileButton,
           "relative",
@@ -200,6 +200,94 @@ function NoteSheet({ photos }: { photos: Photo[] }) {
   );
 }
 
+/** Modal hướng dẫn khi khách mở album có chọn ảnh — hiện mỗi lần vào trang. */
+export function SelectionGuestHint() {
+  const selection = useSelection();
+  const [open, setOpen] = useState(true);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const dismiss = () => setOpen(false);
+
+  useEffect(() => {
+    if (!selection || selection.preview || selection.locked || !open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [selection, open]);
+
+  if (!selection || selection.preview || selection.locked || !open) return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-4 font-jakarta backdrop-blur-[2px]"
+      role="presentation"
+      onClick={dismiss}
+    >
+      <div
+        className="max-h-[min(90dvh,640px)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 text-[#191827] shadow-2xl sm:p-6"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="selection-hint-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="selection-hint-title" className="text-lg font-semibold tracking-tight">
+            Chọn ảnh trên album
+          </h2>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#77758A] hover:bg-[#f4f4f8]"
+            aria-label="Đóng"
+          >
+            <Icon name="x" className="h-5 w-5" />
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-[#77758A]">Mỗi ảnh có hai nút ở góc phải — dùng riêng, không thay thế nhau.</p>
+        <ul className="mt-5 space-y-4 text-sm leading-snug">
+          <li className="flex gap-3 rounded-xl border border-[#ebeaf1] bg-[#faf9fc] p-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-black/80 text-white" aria-hidden>
+              <Icon name="heart" className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="font-semibold text-rose-600">Trái tim · Ảnh yêu thích</span>
+              <span className="mt-1 block text-[#44403a]">
+                Chọn ảnh bạn muốn nhận file hoặc in. {selection.limit ? `Tối đa ${selection.limit} ảnh.` : "Không giới hạn số lượng."}
+              </span>
+            </span>
+          </li>
+          <li className="flex gap-3 rounded-xl border border-[#ebeaf1] bg-[#faf9fc] p-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-black/80 text-white" aria-hidden>
+              <Icon name="notebook-pen" className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="font-semibold text-amber-700">Ghi chú · Yêu cầu sửa</span>
+              <span className="mt-1 block text-[#44403a]">
+                Ghi chú chỉnh sửa (da, màu, xóa vật thừa…) cho studio — không nhất thiết phải chọn yêu thích.
+              </span>
+            </span>
+          </li>
+        </ul>
+        <p className="mt-4 text-xs text-[#77758A]">
+          Khi xong, bấm <strong className="text-[#191827]">Gửi cho studio</strong> ở thanh dưới cùng màn hình.
+        </p>
+        <button ref={closeRef} type="button" onClick={dismiss} className={cn(ui.primary, "mt-5 h-11 w-full")}>
+          Bắt đầu xem album
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 // Fixed bar at the bottom of the gallery: count, review and submit.
 export function SelectionBar({ photos, onReview }: { photos: Photo[]; onReview: (photoIds: string[]) => void }) {
   const selection = useSelection();
@@ -240,7 +328,7 @@ export function SelectionBar({ photos, onReview }: { photos: Photo[]; onReview: 
       <div aria-hidden className="h-20" />
       {createPortal(
         <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] font-jakarta text-[#191827]">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-6">
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-3 text-sm font-semibold tabular-nums">
                 <span className="inline-flex items-center gap-1.5" title="Ảnh yêu thích">

@@ -86,13 +86,13 @@ function GridCard({ album, onMore }: { album: Album; onMore: AlbumMoreHandler })
           Đổi giao diện
         </Link>
       </div>
-      <span className="absolute left-3 top-3">
-        <StatusBadge status={status} />
+      <span className="absolute left-3 top-3 z-[1]">
+        <StatusBadge status={status} onCover />
       </span>
       <button
         type="button"
         onClick={moreClick(album, onMore)}
-        className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-ink shadow-sm"
+        className="absolute right-3 top-3 z-[1] grid h-8 w-8 place-items-center rounded-full bg-white text-[#191827] shadow-[0_2px_10px_rgb(0_0_0/0.35)] ring-1 ring-black/10 hover:bg-white"
         aria-label="Thao tác album"
       >
         <Icon name="more-horizontal" className="h-4 w-4" />

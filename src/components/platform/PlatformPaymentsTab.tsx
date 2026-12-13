@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { formatVNDate, formatVNDateTime, formatVND, nextCycleExpiry } from "@/lib/billing";
@@ -8,12 +10,13 @@ import { confirmDialog, openModal, toast } from "@/lib/overlay";
 import { getPlanById } from "@/lib/plans";
 import { approvePaymentRequest, rejectPaymentRequest } from "@/lib/store";
 import type { PaymentStatus, PlatformPaymentRequest } from "@/lib/types";
+import { badge, hoverRose, segmentActive } from "@/lib/semantic-ui";
 import { ui } from "@/lib/ui";
 
 const STATUS_BADGE: Record<PaymentStatus, { label: string; className: string }> = {
-  pending: { label: "Chờ duyệt", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  approved: { label: "Đã duyệt", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  rejected: { label: "Đã từ chối", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  pending: { label: "Chờ duyệt", className: badge.amber },
+  approved: { label: "Đã duyệt", className: badge.emerald },
+  rejected: { label: "Đã từ chối", className: badge.rose },
 };
 
 const QUICK_REASONS = ["Chưa thấy tiền vào tài khoản", "Ảnh chụp chưa rõ nội dung / số tiền", "Sai số tiền chuyển khoản"];
@@ -38,7 +41,7 @@ function RejectDialog({ request, onClose }: { request: PlatformPaymentRequest; o
       className="fixed inset-0 z-[75] grid place-items-center bg-ink/40 px-4"
       onClick={(event) => event.target === event.currentTarget && !busy && onClose()}
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6" role="dialog" aria-modal="true" aria-labelledby="reject-title">
+      <div className="w-full max-w-md rounded-2xl bg-surface p-6" role="dialog" aria-modal="true" aria-labelledby="reject-title">
         <div className="flex items-start justify-between gap-4">
           <h2 id="reject-title" className="text-lg font-semibold tracking-tight">
             Từ chối yêu cầu của {request.studioName}
@@ -107,7 +110,8 @@ function previewReceipt(item: PlatformPaymentRequest) {
 }
 
 export function PlatformPaymentsTab({ requests }: { requests: PlatformPaymentRequest[] }) {
-  const [filter, setFilter] = useState<"pending" | "all">("pending");
+  const searchParams = useSearchParams();
+  const filter = searchParams.get("filter") === "all" ? "all" : "pending";
   const [busyId, setBusyId] = useState("");
   const [rejecting, setRejecting] = useState<PlatformPaymentRequest | null>(null);
 
@@ -133,21 +137,19 @@ export function PlatformPaymentsTab({ requests }: { requests: PlatformPaymentReq
   return (
     <section className="mt-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-line bg-white p-1 text-sm font-semibold">
-          <button
-            type="button"
-            onClick={() => setFilter("pending")}
-            className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5", filter === "pending" ? "bg-ink text-white" : "text-mist hover:text-ink")}
+        <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-sm font-semibold">
+          <Link
+            href="/platform?tab=payments&filter=pending"
+            className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5", filter === "pending" ? segmentActive : "text-mist hover:text-ink")}
           >
             Chờ duyệt <span className="tabular-nums">({pendingCount})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("all")}
-            className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5", filter === "all" ? "bg-ink text-white" : "text-mist hover:text-ink")}
+          </Link>
+          <Link
+            href="/platform?tab=payments&filter=all"
+            className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5", filter === "all" ? segmentActive : "text-mist hover:text-ink")}
           >
             Tất cả <span className="tabular-nums">({requests.length})</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -210,7 +212,7 @@ export function PlatformPaymentsTab({ requests }: { requests: PlatformPaymentReq
 
                   {item.status === "pending" ? (
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <button type="button" onClick={() => setRejecting(item)} disabled={busy} className={cn(ui.secondary, "text-rose-600 hover:bg-rose-50")}>
+                      <button type="button" onClick={() => setRejecting(item)} disabled={busy} className={cn(ui.secondary, hoverRose)}>
                         <Icon name="x" className="h-4 w-4" /> Từ chối
                       </button>
                       <button type="button" onClick={() => void approve(item)} disabled={busy} className={ui.primary}>

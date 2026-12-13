@@ -61,7 +61,7 @@ function MasonryTiles({ model }: { model: GalleryModel }) {
             <Frame
               index={index}
               width={720}
-              sizes="(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw"
+              sizes="(min-width: 1200px) 25vw, (min-width: 768px) 33vw, (min-width: 540px) 50vw, 100vw"
               className="rounded-lg bg-[#F1F3F4]"
               imgClass="transition duration-500 group-hover:scale-[1.02]"
               overlay={HOVER_OVERLAY}
@@ -95,8 +95,8 @@ export function MasonryGallery({ model, banner }: TemplateProps) {
       </header>
 
       <section className="mx-auto max-w-[1600px] px-3 pt-3 md:px-8 md:pt-6">
-        <div className="relative h-[38vh] min-h-[240px] max-h-[520px] overflow-hidden rounded-2xl bg-[#F1F3F4] md:h-[46vh]">
-          <CoverImage model={model} width={2200} ratio={2.6} className="absolute inset-0 h-full w-full" />
+        <div className="flex w-full justify-center overflow-hidden rounded-2xl bg-[#F1F3F4]">
+          <CoverImage model={model} width={2200} fit="contain" className="block max-h-[min(72vh,560px)] w-full" />
         </div>
         <div className="flex flex-col gap-5 py-6 md:flex-row md:items-end md:justify-between md:py-9">
           <div className="min-w-0 max-w-3xl">

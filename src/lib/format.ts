@@ -37,6 +37,36 @@ export function formatLongDate(value?: string | null): string {
   return `${date.getDate()} tháng ${date.getMonth() + 1}, ${date.getFullYear()}`;
 }
 
+export const VN_WEEKDAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] as const;
+
+export const VN_MONTH_OPTIONS = Array.from({ length: 12 }, (_, month) => ({
+  value: String(month),
+  label: `Tháng ${month + 1}`,
+}));
+
+export function vnMonthYearLabel(year: number, month: number): string {
+  return `Tháng ${month + 1} năm ${year}`;
+}
+
+/** Monday-first grid cells for a calendar month picker. */
+export function calendarMonthCells(year: number, month: number): Array<{ date: Date; inMonth: boolean }> {
+  const cells: Array<{ date: Date; inMonth: boolean }> = [];
+  const startPad = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  for (let i = 0; i < startPad; i++) {
+    const day = daysInPrev - startPad + i + 1;
+    cells.push({ date: new Date(year, month - 1, day), inMonth: false });
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push({ date: new Date(year, month, day), inMonth: true });
+  }
+  let next = 1;
+  while (cells.length % 7 !== 0) cells.push({ date: new Date(year, month + 1, next++), inMonth: false });
+  while (cells.length < 42) cells.push({ date: new Date(year, month + 1, next++), inMonth: false });
+  return cells;
+}
+
 // Stored values stay in English so existing data and template suggestions keep working;
 // only the label shown on screen is translated.
 export const OCCASION_LABELS: Record<string, string> = {
@@ -104,6 +134,10 @@ export function expiryPhrase(days: number | null): string {
 
 export function isHex(value?: string | null): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(String(value || ""));
+}
+
+export function formDirty(current: unknown, original: unknown): boolean {
+  return JSON.stringify(current) !== JSON.stringify(original);
 }
 
 export function cn(...parts: Array<string | false | null | undefined>): string {

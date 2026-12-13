@@ -10,6 +10,7 @@ import { LogoLockup, StudioMark } from "../ui/Logo";
 const ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: "layout-dashboard", exact: true },
   { href: "/admin/albums", label: "Album", icon: "images" },
+  { href: "/admin/invitations", label: "Thiệp", icon: "mail" },
   { href: "/admin/storage", label: "Lưu trữ", icon: "hard-drive" },
   { href: "/admin/settings", label: "Cài đặt", icon: "settings" },
 ];
@@ -38,7 +39,7 @@ export function Sidebar({
   const switchable = session ? studiosForUser(session.user.id).length > 1 || Boolean(session.user.platformAdmin) : false;
   return (
     <>
-      <aside className={cn("sidebar-panel fixed inset-y-0 left-0 z-40 flex w-[250px] flex-col border-r border-line bg-white", open && "is-open")}>
+      <aside className={cn("sidebar-panel fixed inset-y-0 left-0 z-40 flex w-[250px] flex-col border-r border-line bg-surface", open && "is-open")}>
         <Link href="/admin" onClick={onClose} className="flex h-16 items-center border-b border-line px-5">
           <LogoLockup size={32} />
         </Link>

@@ -1,3 +1,6 @@
+import type { InvitationContent } from "@/lib/invitation-content";
+import type { InvitationFillChange } from "@/lib/invitation-fill";
+
 export type Role = "owner" | "staff";
 export type AlbumStatus = "published" | "draft" | "hidden";
 export type EffectiveStatus = AlbumStatus | "expired";
@@ -168,7 +171,51 @@ export interface Plan {
   storage: number;
   albums: number | null;
   members: number;
+  // How many invitations the plan may create. `null` means unlimited.
+  invitations: number | null;
   description: string;
+}
+
+export type InvitationStatus = "published" | "draft";
+
+export interface InvitationWish {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: string;
+}
+
+export const WISH_NAME_MAX = 60;
+export const WISH_MESSAGE_MAX = 500;
+
+export interface Invitation {
+  id: string;
+  studioId: string;
+  albumId: string;
+  slug: string;
+  status: InvitationStatus;
+  templateId: string;
+  groomName: string;
+  brideName: string;
+  groomParents: string;
+  brideParents: string;
+  weddingDate: string;
+  weddingTime: string;
+  venue: string;
+  address: string;
+  mapUrl: string;
+  message: string;
+  thankYou: string;
+  musicUrl: string;
+  photoIds: string[];
+  // Structured Traditional Wedding fields. Empty for the older templates.
+  content: InvitationContent;
+  fillToken: string;
+  fillChanges: InvitationFillChange[];
+  customerUpdatedAt: string;
+  fillSeenAt: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Session {
@@ -189,4 +236,6 @@ export interface GalleryStudio {
   slug: string;
   logoDataUrl: string;
   slogan: string;
+  primaryColor?: string;
+  secondaryColor?: string;
 }

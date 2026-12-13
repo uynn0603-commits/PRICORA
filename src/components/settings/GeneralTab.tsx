@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { slugify } from "@/lib/format";
+import { formDirty, slugify } from "@/lib/format";
 import { confirmDialog, toast } from "@/lib/overlay";
 import { currentStudio, getSettings, resetDemo, updateSettings, updateStudio } from "@/lib/store";
 import { ui } from "@/lib/ui";
@@ -18,6 +18,10 @@ export function GeneralTab({ reload }: { reload: Reload }) {
   const [protect, setProtect] = useState(settings.defaultPasswordProtection);
 
   if (!studio) return null;
+  const dirty = formDirty(
+    { name, slug, days, protect },
+    { name: studio.name, slug: studio.slug, days: String(settings.defaultExpirationDays), protect: settings.defaultPasswordProtection },
+  );
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,7 +67,7 @@ export function GeneralTab({ reload }: { reload: Reload }) {
       </label>
       <label className="block">
         <span className={ui.label}>Địa chỉ studio</span>
-        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-white focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-surface focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
           <span className="shrink-0 border-r border-line bg-canvas px-3 py-2.5 text-sm text-mist">picora.vn/s/</span>
           <input
             id="studioSlug"
@@ -108,7 +112,7 @@ export function GeneralTab({ reload }: { reload: Reload }) {
         <button type="button" onClick={reset} className="text-sm font-semibold text-rose-600">
           Khôi phục dữ liệu demo
         </button>
-        <button type="submit" className={ui.primary}>
+        <button type="submit" disabled={!dirty} className={ui.primary}>
           Lưu thông tin studio
         </button>
       </div>

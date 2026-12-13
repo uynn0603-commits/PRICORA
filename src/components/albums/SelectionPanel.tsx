@@ -46,7 +46,7 @@ export function SelectionPanel({ album, filter, onFilter }: { album: Album; filt
 
   if (!selection) {
     return (
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-canvas text-mist">
             <Icon name="notebook-pen" className="h-5 w-5" />
@@ -124,7 +124,7 @@ export function SelectionPanel({ album, filter, onFilter }: { album: Album; filt
   };
 
   return (
-    <div className="mt-4 rounded-2xl border border-line bg-white px-5 py-4">
+    <div className="mt-4 rounded-2xl border border-line bg-surface px-5 py-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-500">
@@ -182,7 +182,7 @@ export function SelectionPanel({ album, filter, onFilter }: { album: Album; filt
             aria-pressed={filter === value}
             className={cn(
               "inline-flex h-9 items-center gap-1.5 rounded-lg px-3",
-              filter === value ? "bg-white text-ink shadow-sm" : "text-mist hover:text-ink",
+              filter === value ? "bg-contrast text-contrast-fg shadow-sm" : "text-mist hover:text-ink",
             )}
           >
             <Icon name={icon} className="h-4 w-4" />

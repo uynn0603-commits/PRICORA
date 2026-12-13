@@ -1,10 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PlatformBankTab } from "@/components/platform/PlatformBankTab";
 import { PlatformPaymentsTab } from "@/components/platform/PlatformPaymentsTab";
+import { PlatformTemplatesTab } from "@/components/platform/PlatformTemplatesTab";
+import { ColorModeToggle } from "@/components/shell/ColorModeToggle";
 import { Icon } from "@/components/ui/Icon";
+import { SelectMenu } from "@/components/ui/SelectMenu";
 import { LogoLockup, StudioMark } from "@/components/ui/Logo";
 import { formatVNDate, isBankConfigured, isPlanExpired } from "@/lib/billing";
 import { cn, formatBytes, formatDate, slugify } from "@/lib/format";
@@ -25,15 +29,16 @@ import {
   switchStudio,
 } from "@/lib/store";
 import type { StudioStatus } from "@/lib/types";
+import { badge, statTone } from "@/lib/semantic-ui";
 import { ui } from "@/lib/ui";
 import { useStore, useTitle } from "@/lib/use-store";
 
 const STATUS: Record<StudioStatus, { label: string; className: string }> = {
-  active: { label: "Hoạt động", className: "bg-emerald-50 text-emerald-700" },
-  suspended: { label: "Tạm khóa", className: "bg-rose-50 text-rose-700" },
+  active: { label: "Hoạt động", className: badge.emerald },
+  suspended: { label: "Tạm khóa", className: badge.rose },
 };
 
-function Stat({ label, value, icon, tone = "bg-violet-100 text-violet-600" }: { label: string; value: ReactNode; icon: string; tone?: string }) {
+function Stat({ label, value, icon, tone = statTone.violet }: { label: string; value: ReactNode; icon: string; tone?: string }) {
   return (
     <article className={`${ui.card} p-5`}>
       <div className="flex items-center justify-between">
@@ -51,14 +56,14 @@ function UsageCell({ used, limit }: { used: number; limit: number }) {
   const ratio = Math.min(1, used / limit);
   const tone = ratio >= 0.95 ? "bg-rose-500" : ratio >= 0.8 ? "bg-amber-500" : "bg-primary";
   return (
-    <>
-      <span className="block text-sm">
+    <span className="inline-flex min-w-[9.5rem] items-center gap-2.5 whitespace-nowrap text-sm">
+      <span>
         {formatBytes(used)} <span className="text-mist">/ {formatBytes(limit)}</span>
       </span>
-      <span className="mt-1.5 block h-1.5 w-28 overflow-hidden rounded-full bg-line">
-        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(2, Math.round(ratio * 100))}%` }}></span>
+      <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-line">
+        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.max(2, Math.round(ratio * 100))}%` }} />
       </span>
-    </>
+    </span>
   );
 }
 
@@ -111,7 +116,7 @@ function Field({
     <label className="block">
       <span className={ui.label}>{label}</span>
       {prefix ? (
-        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-white focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+        <span className="flex items-center overflow-hidden rounded-xl border border-line bg-surface focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
           <span className="shrink-0 border-r border-line bg-canvas px-3 py-2.5 text-sm text-mist">{prefix}</span>
           {input}
         </span>
@@ -185,26 +190,17 @@ function CreateStudioForm() {
         onChange={change("studioSlug")}
         onBlur={() => setValues((current) => ({ ...current, studioSlug: slugify(current.studioSlug) }))}
       />
-      <label className="block">
+      <label className="block" htmlFor="planId">
         <span className={ui.label}>Gói dịch vụ</span>
-        <span className="relative block">
-          <select
-            id="planId"
-            className={`${ui.input} appearance-none pr-10`}
-            value={values.planId}
-            onChange={(event) => setValues((current) => ({ ...current, planId: event.target.value }))}
-          >
-            {PLANS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-                {item.price ? ` · ${formatPrice(item.price)}` : ""}
-              </option>
-            ))}
-          </select>
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mist">
-            <Icon name="chevron-down" className="h-4 w-4" />
-          </span>
-        </span>
+        <SelectMenu
+          id="planId"
+          value={values.planId}
+          onChange={(event) => setValues((current) => ({ ...current, planId: event.target.value }))}
+          options={PLANS.map((item) => ({
+            value: item.id,
+            label: `${item.name}${item.price ? ` · ${formatPrice(item.price)}` : ""}`,
+          }))}
+        />
       </label>
       <div className="border-t border-line pt-3">
         <p className="text-sm font-semibold text-ink">Chủ studio</p>
@@ -235,12 +231,20 @@ function openCreateStudio() {
 
 /* ---------- Page ---------- */
 
+const PLATFORM_TABS = ["studios", "payments", "templates", "bank"] as const;
+type PlatformTab = (typeof PLATFORM_TABS)[number];
+
+function platformTabFromQuery(raw: string | null): PlatformTab {
+  return (PLATFORM_TABS as readonly string[]).includes(raw || "") ? (raw as PlatformTab) : "studios";
+}
+
 export default function PlatformPage() {
   useStore();
   useTitle("Quản trị nền tảng · PICORA");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = platformTabFromQuery(searchParams.get("tab"));
   const session = getSession();
-  const [tab, setTab] = useState<"studios" | "payments" | "bank">("studios");
   const blocked = !session ? "/login" : !session.user.platformAdmin ? "/admin" : null;
 
   useEffect(() => {
@@ -288,11 +292,11 @@ export default function PlatformPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <header className="border-b border-line bg-white">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-3">
             <LogoLockup size={30} />
-            <span className="hidden rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white sm:inline">Quản trị nền tảng</span>
+            <span className="hidden rounded-full bg-contrast px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-contrast-fg sm:inline">Quản trị nền tảng</span>
           </div>
           <div className="flex items-center gap-3">
             {studiosForUser(session.user.id).some((item) => item.studio.status === "active") && (
@@ -320,6 +324,7 @@ export default function PlatformPage() {
                 <Icon name="building-2" className="h-4 w-4" /> Vào studio
               </button>
             )}
+            <ColorModeToggle />
             <span className="hidden text-right sm:block">
               <span className="block text-sm font-semibold">{session.name}</span>
               <span className="block text-xs text-mist">{session.email}</span>
@@ -344,14 +349,14 @@ export default function PlatformPage() {
           <Stat
             label="Studio"
             icon="building-2"
-            tone="bg-violet-100 text-violet-600"
+            tone={statTone.violet}
             value={
               <>
                 {rows.length} <span className="text-sm font-normal text-mist">· {active.length} hoạt động</span>
               </>
             }
           />
-          <button type="button" onClick={() => setTab("payments")} className="text-left">
+          <Link href="/platform?tab=payments" className="text-left">
             <Stat
               label="Thanh toán chờ duyệt"
               icon="receipt"
@@ -363,7 +368,7 @@ export default function PlatformPage() {
                 </span>
               }
             />
-          </button>
+          </Link>
           <Stat
             label="Album & dung lượng"
             icon="hard-drive"
@@ -378,31 +383,34 @@ export default function PlatformPage() {
         </section>
 
         <div className="mt-6 flex gap-5 overflow-x-auto border-b border-line">
-          <button
-            type="button"
-            onClick={() => setTab("studios")}
+          <Link
+            href="/platform?tab=studios"
             className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "studios" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
           >
             <Icon name="building-2" className="h-4 w-4" /> Studio ({rows.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("payments")}
+          </Link>
+          <Link
+            href="/platform?tab=payments"
             className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "payments" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
           >
             <Icon name="receipt" className="h-4 w-4" /> Duyệt thanh toán
             {pendingCount > 0 ? (
               <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold leading-none text-white">{pendingCount}</span>
             ) : null}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("bank")}
+          </Link>
+          <Link
+            href="/platform?tab=templates"
+            className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "templates" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
+          >
+            <Icon name="images" className="h-4 w-4" /> Mẫu thiệp
+          </Link>
+          <Link
+            href="/platform?tab=bank"
             className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "bank" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
           >
             <Icon name="landmark" className="h-4 w-4" /> Tài khoản nhận tiền
             {!isBankConfigured(bank) ? <span className="h-2 w-2 rounded-full bg-amber-500" title="Chưa cấu hình tài khoản ngân hàng" /> : null}
-          </button>
+          </Link>
         </div>
 
         {tab === "studios" ? (
@@ -451,28 +459,21 @@ export default function PlatformPage() {
                           )}
                         </td>
                         <td className="px-5 py-4">
-                          <span className="relative block w-36">
-                            <select
-                              value={plan.id}
-                              onChange={(event) => changePlan(studio.id, event.target.value)}
-                              className="h-9 w-full appearance-none rounded-lg border border-line bg-white pl-3 pr-8 text-sm"
-                            >
-                              {PLANS.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                  {item.name}
-                                </option>
-                              ))}
-                            </select>
-                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-mist">
-                              <Icon name="chevron-down" className="h-3.5 w-3.5" />
-                            </span>
-                          </span>
+                          <SelectMenu
+                            id={`studio-plan-${studio.id}`}
+                            value={plan.id}
+                            onChange={(event) => changePlan(studio.id, event.target.value)}
+                            size="compact"
+                            className="w-36"
+                            options={PLANS.map((item) => ({ value: item.id, label: item.name }))}
+                            aria-label={`Gói của ${studio.name}`}
+                          />
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-sm">
                           {plan.price === 0 ? (
                             <span className="text-xs text-mist">Không giới hạn</span>
                           ) : expired ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                            <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", badge.rose)}>
                               Hết hạn · {formatVNDate(studio.planExpiresAt)}
                             </span>
                           ) : (
@@ -513,6 +514,7 @@ export default function PlatformPage() {
         ) : null}
 
         {tab === "payments" ? <PlatformPaymentsTab requests={payments} /> : null}
+        {tab === "templates" ? <PlatformTemplatesTab /> : null}
         {tab === "bank" ? <PlatformBankTab key={bank.updatedAt || "init"} initial={bank} /> : null}
       </main>
     </div>

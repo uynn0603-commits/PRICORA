@@ -37,7 +37,7 @@ export default function AlbumTemplatePage() {
     <>
       <PageHeader
         title="Đổi giao diện"
-        description={`${album.name} · Chỉ thay đổi cách trình bày album.`}
+        description={`${album.name} · Chọn giao diện trên thẻ bên dưới; nút Xem thử chỉ để xem như khách.`}
         actions={
           <Link href={galleryPath(album)} className={ui.secondary}>
             <Icon name="eye" className="h-4 w-4" /> Mở album
@@ -47,7 +47,7 @@ export default function AlbumTemplatePage() {
       <div>
         <TemplateSelector selected={choice} current={album.templateId} selectLabel={SELECT_LABEL} onSelect={setChoice} onPreview={setPreviewId} />
       </div>
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-col gap-3 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center md:-mx-8 md:px-8">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-col gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center md:-mx-8 md:px-8">
         <p className="text-sm text-mist">
           {changed ? (
             <>
@@ -60,8 +60,8 @@ export default function AlbumTemplatePage() {
           )}
         </p>
         <div className="flex gap-2 sm:ml-auto">
-          <button type="button" onClick={() => setPreviewId(choice)} className={ui.secondary}>
-            <Icon name="eye" className="h-4 w-4" /> Xem trước
+          <button type="button" onClick={() => setPreviewId(choice)} className={ui.ghost}>
+            <Icon name="eye" className="h-4 w-4" /> Xem thử toàn màn
           </button>
           <button type="button" onClick={apply} className={ui.primary} disabled={!changed}>
             Áp dụng giao diện

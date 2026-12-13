@@ -3,7 +3,9 @@ import { daysUntilPlanExpiry, formatVNDate, isPlanExpired, isPlanExpiringSoon } 
 import { studioSettings } from "./mock";
 import { getPlanById } from "./plans";
 import { isTemplateId } from "./catalog";
-import { makeVariants, squareJpeg } from "./media";
+import { codeTemplateCards, type InvitationTemplateCard } from "./invitation-catalog";
+import { HOUSES, type House } from "./invitation-content";
+import { makeVariants, portraitJpeg, squareJpeg } from "./media";
 import { daysUntil, parseISODate, toISODate } from "./format";
 import { toast } from "./overlay";
 import type {
@@ -14,6 +16,7 @@ import type {
   FormOutcome,
   Membership,
   Outcome,
+  Invitation,
   PaymentKind,
   PaymentRequest,
   Photo,
@@ -128,8 +131,11 @@ const now = () => new Date().toISOString();
 
 export function applyBrand(settings?: Partial<StudioSettings> | null) {
   const root = document.documentElement;
-  root.style.setProperty("--brand-primary", settings?.primaryColor || "#7552F6");
-  root.style.setProperty("--brand-secondary", settings?.secondaryColor || "#C94DEB");
+  const primary = settings?.primaryColor || "#7552F6";
+  const secondary = settings?.secondaryColor || "#C94DEB";
+  root.style.setProperty("--brand-primary", primary);
+  root.style.setProperty("--brand-secondary", secondary);
+  root.style.setProperty("--brand-gradient", `linear-gradient(135deg, ${primary}, ${secondary})`);
 }
 
 /* ---------- Session ---------- */
@@ -152,6 +158,7 @@ export async function login(email: string, password: string, remember = true): P
 
 export function clearSession() {
   state = EMPTY;
+  invitations = null;
   platformRows = null;
   galleries.clear();
   emit();
@@ -166,6 +173,7 @@ export async function enterPlatform(): Promise<Outcome> {
   try {
     await api("/session/studio", { body: { studioId: null } });
     await hydrate();
+    invitations = null;
     return { ok: true };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
@@ -176,6 +184,7 @@ export async function switchStudio(studioId: string): Promise<Outcome> {
   try {
     await api("/session/studio", { body: { studioId } });
     await hydrate();
+    invitations = null;
     applyBrand(currentStudio()?.settings);
     return { ok: true };
   } catch (error) {
@@ -190,6 +199,14 @@ export function currentUser(): User | null {
 export function currentStudio(): Studio | null {
   const id = state.session?.studioId;
   return id ? state.studios.find((item) => item.studio.id === id)?.studio || null : null;
+}
+
+export function studioBySlug(slug: string): Studio | null {
+  if (!slug) return currentStudio();
+  const found = state.studios.find((item) => item.studio.slug === slug)?.studio;
+  if (found) return found;
+  const active = currentStudio();
+  return active?.slug === slug ? active : null;
 }
 
 function currentStudioId(): string {
@@ -574,6 +591,72 @@ export function albumUrl(album: Album): string {
   return `${location.origin}${galleryPath(album)}`;
 }
 
+/* ---------- Invitations ---------- */
+
+let invitations: Invitation[] | null = null;
+
+export function invitationList(): Invitation[] {
+  return invitations || [];
+}
+
+export function invitationsLoaded(): boolean {
+  return invitations != null;
+}
+
+export function invitationPath(invitation: Pick<Invitation, "slug">, house?: House): string {
+  const studio = currentStudio();
+  const param = HOUSES.find((item) => item.id === house)?.param;
+  return `/i/${studio?.slug || "studio"}/${invitation.slug}${param ? `?nha=${param}` : ""}`;
+}
+
+export function invitationUrl(invitation: Pick<Invitation, "slug">, house?: House): string {
+  return `${location.origin}${invitationPath(invitation, house)}`;
+}
+
+export function invitationFillPath(invitation: Pick<Invitation, "fillToken">): string {
+  return `/f/${invitation.fillToken}`;
+}
+
+export function invitationFillUrl(invitation: Pick<Invitation, "fillToken">): string {
+  return `${location.origin}${invitationFillPath(invitation)}`;
+}
+
+export async function loadInvitations(): Promise<void> {
+  try {
+    const data = await api<{ invitations: Invitation[] }>("/invitations");
+    invitations = data.invitations;
+  } catch (error) {
+    invitations = [];
+    toast(errorMessage(error, "Không tải được danh sách thiệp."), "error");
+  }
+  emit();
+}
+
+export async function saveInvitation(id: string | null, input: Partial<Invitation>): Promise<Outcome<Invitation>> {
+  try {
+    const { invitation } = await api<{ invitation: Invitation }>(id ? `/invitations/${encodeURIComponent(id)}` : "/invitations", {
+      method: id ? "PUT" : "POST",
+      body: input,
+    });
+    invitations = [invitation, ...(invitations || []).filter((item) => item.id !== invitation.id)];
+    emit();
+    return { ok: true, ...invitation };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function deleteInvitation(id: string): Promise<Outcome> {
+  try {
+    await api(`/invitations/${encodeURIComponent(id)}`, { method: "DELETE", body: {} });
+    invitations = (invitations || []).filter((item) => item.id !== id);
+    emit();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
 export function extendExpiration(id: string, days = 30): Album | null {
   const album = getAlbum(id);
   if (!album) return null;
@@ -890,6 +973,13 @@ export async function uploadCover(file: File): Promise<string> {
   return intent.key;
 }
 
+export async function uploadGiftQr(file: File, fillToken?: string): Promise<string> {
+  const path = fillToken ? `/public/invitation-fill/${encodeURIComponent(fillToken)}/gift-qr` : "/invitations/gift-qr";
+  const intent = await api<{ key: string; uploadUrl: string }>(path, { body: { name: file.name, type: file.type, size: file.size } });
+  await withRetry(() => uploadFile(intent.uploadUrl, file));
+  return intent.key;
+}
+
 function saveOrder(album: Album) {
   album.updatedAt = now();
   emit();
@@ -1184,6 +1274,68 @@ export function getPlatformBankConfig(): PlatformBank {
 
 export function listPlatformPayments(): PlatformPaymentRequest[] {
   return platformPayments;
+}
+
+let studioTemplates: InvitationTemplateCard[] | null = null;
+
+export function studioTemplateList(): InvitationTemplateCard[] {
+  return studioTemplates || codeTemplateCards();
+}
+
+export async function loadStudioTemplates(): Promise<InvitationTemplateCard[]> {
+  try {
+    const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/invitation-templates");
+    studioTemplates = templates;
+  } catch (error) {
+    toast(errorMessage(error, "Không tải được danh sách mẫu thiệp."), "error");
+  }
+  emit();
+  return studioTemplateList();
+}
+
+export async function loadPlatformTemplates(): Promise<InvitationTemplateCard[]> {
+  const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/platform/invitation-templates");
+  return templates;
+}
+
+export async function savePlatformTemplate(id: string, input: Pick<InvitationTemplateCard, "name" | "tagline" | "description" | "featured" | "enabled">): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  try {
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}`, { method: "PUT", body: input });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function orderPlatformTemplates(ids: string[]): Promise<Outcome<{ templates: InvitationTemplateCard[] }>> {
+  try {
+    const { templates } = await api<{ templates: InvitationTemplateCard[] }>("/platform/invitation-templates/order", { method: "PUT", body: { ids } });
+    return { ok: true, templates };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function changeTemplateCover(id: string, file: File): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  const photo = await portraitJpeg(file);
+  if (!photo) return { ok: false, error: "Không đọc được ảnh này. Hãy chọn ảnh JPG, PNG hoặc WEBP." };
+  try {
+    const intent = await api<{ key: string; uploadUrl: string }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { body: {} });
+    await withRetry(() => uploadFile(intent.uploadUrl, photo));
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { method: "PUT", body: { key: intent.key } });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Chưa đổi được ảnh đại diện. Vui lòng thử lại.") };
+  }
+}
+
+export async function removeTemplateCover(id: string): Promise<Outcome<{ template: InvitationTemplateCard }>> {
+  try {
+    const { template } = await api<{ template: InvitationTemplateCard }>(`/platform/invitation-templates/${encodeURIComponent(id)}/cover`, { method: "PUT", body: { key: "" } });
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 export async function savePlatformBank(input: PlatformBank): Promise<Outcome<{ bank: PlatformBank }>> {

@@ -86,8 +86,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="lg:pl-[250px]">
         <Header path={path} onOpenMenu={() => setMenuOpen(true)} onAvatar={onAvatar} />
         {planExpired ? (
-          <div className="border-b border-rose-200 bg-rose-50 px-4 py-3 md:px-6 xl:px-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-rose-900">
+          <div className="border-b border-rose-500/35 bg-rose-500/10 px-4 py-3 md:px-6 xl:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-rose-900 dark:text-rose-100">
               <div className="flex items-start gap-2.5">
                 <Icon name={pendingPayment ? "clock" : "circle-alert"} className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                 <p>
