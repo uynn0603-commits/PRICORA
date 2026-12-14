@@ -7,6 +7,8 @@ import { Icon } from "@/components/ui/Icon";
 import type { InvitationTemplateCard } from "@/lib/invitation-catalog";
 import { cn } from "@/lib/format";
 import { DEMO_STUDIO_NAME, demoInvitation } from "@/lib/invitation-template-demo";
+import { loadPlatformMusic } from "@/lib/store";
+import type { Invitation } from "@/lib/types";
 
 type Device = "phone" | "tablet" | "desktop";
 
@@ -29,10 +31,26 @@ export function TemplateInvitationPreviewModal({
 }) {
   const [device, setDevice] = useState<Device>("phone");
   const [entranceRevealed, setEntranceRevealed] = useState(entranceRevealedInitially);
+  const [invitation, setInvitation] = useState<Invitation>(() => demoInvitation(template.id));
   const onCloseRef = useRef(onClose);
   const frame = DEVICES.find((item) => item.id === device) || DEVICES[0];
-  const invitation = demoInvitation(template.id);
   const showEntranceReset = template.id === "vintage-burgundy" && entranceRevealed;
+
+  useEffect(() => {
+    const base = demoInvitation(template.id);
+    setInvitation(base);
+    let cancelled = false;
+    void loadPlatformMusic()
+      .then((tracks) => {
+        const track = tracks.find((item) => item.enabled) || tracks[0];
+        if (cancelled || !track) return;
+        setInvitation({ ...base, musicUrl: track.storageKey });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [template.id]);
 
   useEffect(() => {
     setEntranceRevealed(entranceRevealedInitially);

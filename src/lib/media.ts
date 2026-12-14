@@ -116,6 +116,56 @@ export function makeVariants(file: File): Promise<ImageVariants | null> {
 }
 
 export const AVATAR_EDGE = 512;
+export const SHARE_IMAGE_EDGE = 1200;
+
+export interface SquareCropRegion {
+  /** Top-left of the crop square in source image pixels. */
+  x: number;
+  y: number;
+  /** Side length of the crop square in source image pixels. */
+  size: number;
+}
+
+async function bitmapFromSrc(src: string): Promise<ImageBitmap | null> {
+  try {
+    const image = new Image();
+    if (!src.startsWith("data:") && !src.startsWith("blob:")) image.crossOrigin = "anonymous";
+    image.src = src;
+    await image.decode();
+    return await createImageBitmap(image);
+  } catch {
+    try {
+      const response = await fetch(src);
+      if (!response.ok) return null;
+      return await createImageBitmap(await response.blob());
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Export a 1:1 JPEG from an image URL (or object URL) and a crop region. */
+export async function cropSquareJpeg(src: string, region: SquareCropRegion, edge = SHARE_IMAGE_EDGE): Promise<Blob | null> {
+  const bitmap = await bitmapFromSrc(src);
+  if (!bitmap) return null;
+  try {
+    const size = Math.max(1, Math.min(region.size, bitmap.width, bitmap.height));
+    const sx = Math.max(0, Math.min(region.x, bitmap.width - size));
+    const sy = Math.max(0, Math.min(region.y, bitmap.height - size));
+    const out = Math.min(edge, Math.round(size));
+    const canvas = document.createElement("canvas");
+    canvas.width = out;
+    canvas.height = out;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, out, out);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, sx, sy, size, size, 0, 0, out, out);
+    return await toJpeg(canvas, 0.88);
+  } finally {
+    bitmap.close();
+  }
+}
 
 // Square crop of the photo, `edge` pixels wide, as JPEG. Null when the browser cannot decode it.
 // Portraits are cut nearer the top, where faces usually are, matching the gallery frames.

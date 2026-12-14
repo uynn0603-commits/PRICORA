@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import type { InvitationViewProps } from "@/components/invitations/types";
 import { StudioHouseFields } from "@/components/invitations/HouseFillCard";
+import { MusicUploadField } from "@/components/invitations/MusicUploadField";
+import { ShareImageField } from "@/components/invitations/ShareImageField";
 import { TraditionalForm } from "@/components/invitations/TraditionalForm";
 import { PageHeader, SelectField, TextArea, TextField } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/Icon";
@@ -257,13 +259,14 @@ export default function InvitationEditorPage() {
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const togglePhoto = (photoId: string) => {
+    if (!form.photoIds.includes(photoId) && form.photoIds.length >= 12) {
+      toast("Một thiệp chọn tối đa 12 ảnh.", "error");
+      return;
+    }
     setForm((current) => {
       const has = current.photoIds.includes(photoId);
       if (has) return { ...current, photoIds: current.photoIds.filter((item) => item !== photoId) };
-      if (current.photoIds.length >= 12) {
-        toast("Một thiệp chọn tối đa 12 ảnh.", "error");
-        return current;
-      }
+      if (current.photoIds.length >= 12) return current;
       return { ...current, photoIds: [...current.photoIds, photoId] };
     });
   };
@@ -339,10 +342,12 @@ export default function InvitationEditorPage() {
         <div className="space-y-4">
           <section className={`${ui.card} flex flex-wrap items-center gap-4 p-5`}>
             {listed?.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={listed.coverUrl} alt="" className="h-14 w-24 shrink-0 rounded-xl object-cover" />
+              <span className="grid h-20 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-canvas ring-1 ring-line">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={listed.coverUrl} alt="" className="max-h-full max-w-full object-contain" />
+              </span>
             ) : (
-              <span className="h-14 w-24 shrink-0 rounded-xl" style={{ background: `linear-gradient(160deg, ${templateMeta.swatch.bg} 20%, ${templateMeta.swatch.accent})` }} />
+              <span className="h-20 w-14 shrink-0 rounded-xl" style={{ background: `linear-gradient(160deg, ${templateMeta.swatch.bg} 20%, ${templateMeta.swatch.accent})` }} />
             )}
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-mist">Mẫu đã chọn</span>
@@ -432,7 +437,7 @@ export default function InvitationEditorPage() {
               <section className={`${ui.card} space-y-4 p-5`}>
                 <TextArea id="message" label="Lời mời" rows={3} value={form.message} onChange={(event) => set("message", event.target.value)} />
                 <TextArea id="thanks" label="Lời cảm ơn" rows={2} value={form.thankYou} onChange={(event) => set("thankYou", event.target.value)} />
-                <TextField id="music" label="Nhạc nền" value={form.musicUrl} error={errors.musicUrl} placeholder="https://.../bai-hat.mp3" hint="Liên kết https tới file nhạc. Khách bấm nút để nghe." onChange={(event) => set("musicUrl", event.target.value)} />
+                <MusicUploadField value={form.musicUrl} error={errors.musicUrl} onChange={(musicUrl) => set("musicUrl", musicUrl)} />
               </section>
             </>
           )}
@@ -472,6 +477,11 @@ export default function InvitationEditorPage() {
               ) : (
                 <p className="text-sm text-mist">{form.albumId ? "Album này chưa có ảnh." : "Chọn album để lấy ảnh cho thiệp."}</p>
               )}
+              <ShareImageField
+                photos={photos}
+                value={form.content.shareImageKey}
+                onChange={(shareImageKey) => setForm((current) => ({ ...current, content: { ...current.content, shareImageKey } }))}
+              />
             </section>
           )}
         </div>

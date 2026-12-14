@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PlatformBankTab } from "@/components/platform/PlatformBankTab";
+import { PlatformMusicTab } from "@/components/platform/PlatformMusicTab";
 import { PlatformPaymentsTab } from "@/components/platform/PlatformPaymentsTab";
 import { PlatformTemplatesTab } from "@/components/platform/PlatformTemplatesTab";
 import { ColorModeToggle } from "@/components/shell/ColorModeToggle";
@@ -231,7 +232,7 @@ function openCreateStudio() {
 
 /* ---------- Page ---------- */
 
-const PLATFORM_TABS = ["studios", "payments", "templates", "bank"] as const;
+const PLATFORM_TABS = ["studios", "payments", "templates", "music", "bank"] as const;
 type PlatformTab = (typeof PLATFORM_TABS)[number];
 
 function platformTabFromQuery(raw: string | null): PlatformTab {
@@ -405,6 +406,12 @@ export default function PlatformPage() {
             <Icon name="images" className="h-4 w-4" /> Mẫu thiệp
           </Link>
           <Link
+            href="/platform?tab=music"
+            className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "music" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
+          >
+            <Icon name="music" className="h-4 w-4" /> Nhạc gợi ý
+          </Link>
+          <Link
             href="/platform?tab=bank"
             className={cn("inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold", tab === "bank" ? "border-primary text-ink" : "border-transparent text-mist hover:text-ink")}
           >
@@ -419,14 +426,14 @@ export default function PlatformPage() {
               <table className="w-full min-w-[980px] text-left">
                 <thead className="border-b border-line text-xs font-semibold uppercase tracking-wider text-mist">
                   <tr>
-                    <th className="px-5 py-3">Studio</th>
-                    <th className="px-5 py-3">Chủ studio</th>
-                    <th className="px-5 py-3">Gói</th>
-                    <th className="px-5 py-3">Hạn gói</th>
-                    <th className="px-5 py-3">Album</th>
-                    <th className="px-5 py-3">Dung lượng</th>
-                    <th className="px-5 py-3">Thành viên</th>
-                    <th className="px-5 py-3">Trạng thái</th>
+                    <th className="whitespace-nowrap px-5 py-3">Studio</th>
+                    <th className="whitespace-nowrap px-5 py-3">Chủ studio</th>
+                    <th className="whitespace-nowrap px-5 py-3">Gói</th>
+                    <th className="whitespace-nowrap px-5 py-3">Hạn gói</th>
+                    <th className="whitespace-nowrap px-5 py-3">Album</th>
+                    <th className="whitespace-nowrap px-5 py-3">Dung lượng</th>
+                    <th className="whitespace-nowrap px-5 py-3">Thành viên</th>
+                    <th className="whitespace-nowrap px-5 py-3">Trạng thái</th>
                     <th className="px-5 py-3"></th>
                   </tr>
                 </thead>
@@ -487,20 +494,20 @@ export default function PlatformPage() {
                         <td className="px-5 py-4">
                           <UsageCell used={usage.storage} limit={plan.storage} />
                         </td>
-                        <td className="px-5 py-4 text-sm">
+                        <td className="whitespace-nowrap px-5 py-4 text-sm">
                           {usage.members}
                           <span className="text-mist"> / {plan.members}</span>
                         </td>
-                        <td className="px-5 py-4">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}>{status.label}</span>
+                        <td className="whitespace-nowrap px-5 py-4">
+                          <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}>{status.label}</span>
                         </td>
-                        <td className="px-5 py-4 text-right">
+                        <td className="whitespace-nowrap px-5 py-4 text-right">
                           <button
                             type="button"
                             onClick={() => changeStatus(studio.id, studio.name, suspended ? "active" : "suspended")}
-                            className={cn(ui.ghost, !suspended && "hover:text-rose-600")}
+                            className={cn(ui.ghost, "whitespace-nowrap", !suspended && "hover:text-rose-600")}
                           >
-                            <Icon name={suspended ? "circle-check" : "ban"} className="h-4 w-4" /> {suspended ? "Mở lại" : "Tạm khóa"}
+                            <Icon name={suspended ? "circle-check" : "ban"} className="h-4 w-4 shrink-0" /> {suspended ? "Mở lại" : "Tạm khóa"}
                           </button>
                         </td>
                       </tr>
@@ -515,6 +522,7 @@ export default function PlatformPage() {
 
         {tab === "payments" ? <PlatformPaymentsTab requests={payments} /> : null}
         {tab === "templates" ? <PlatformTemplatesTab /> : null}
+        {tab === "music" ? <PlatformMusicTab /> : null}
         {tab === "bank" ? <PlatformBankTab key={bank.updatedAt || "init"} initial={bank} /> : null}
       </main>
     </div>

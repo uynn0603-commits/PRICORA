@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { photoSrc } from "@/lib/media";
 import { asSystem } from "@/server/db";
 import { resolveInvitation } from "@/server/invitations";
+import { publicUrl } from "@/server/storage";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { houseFromParam, houseLabel, HOUSES, invitationForHouse, TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
@@ -32,15 +33,19 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const house = houseOf(found, nha);
   const title = `${found.invitation.groomName} & ${found.invitation.brideName}${house ? ` · ${houseLabel(house)}` : ""}`;
   const description = (found.invitation.content?.introduction || found.invitation.message).slice(0, 180) || `Thiệp cưới từ ${found.studioName}.`;
-  const cover = found.photos[0];
-  const image = cover ? photoSrc(cover, 1200) : "";
-  const url = image.startsWith("/") ? `${await origin()}${image}` : image;
-  const images = url.startsWith("http") ? [{ url, alt: title }] : undefined;
+  const shareKey = found.invitation.content?.shareImageKey || "";
+  const coverId = found.invitation.content?.coverImageId || "";
+  const cover = (coverId && found.photos.find((photo) => photo.id === coverId)) || found.photos[0];
+  const raw = shareKey ? publicUrl(shareKey) : cover ? photoSrc(cover, 1200) : "";
+  const base = await origin();
+  const url = raw.startsWith("/") ? `${base}${raw}` : raw;
+  const images = url.startsWith("http") ? [{ url, width: shareKey ? 1200 : undefined, height: shareKey ? 1200 : undefined, alt: title }] : undefined;
   return {
     title: `${title} · ${found.studioName}`,
     description,
     robots,
     openGraph: { type: "website", title, description, siteName: found.studioName, locale: "vi_VN", images },
+    twitter: images ? { card: "summary_large_image", title, description, images: [url] } : undefined,
   };
 }
 

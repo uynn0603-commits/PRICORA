@@ -176,6 +176,16 @@ export interface Plan {
   description: string;
 }
 
+export interface PlatformMusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  storageKey: string;
+  enabled: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
 export type InvitationStatus = "published" | "draft";
 
 export interface InvitationWish {

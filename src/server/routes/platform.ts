@@ -22,6 +22,7 @@ import {
   type UserRow,
 } from "../data";
 import { listInvitationTemplates, orderInvitationTemplates, saveInvitationTemplate, setInvitationTemplateCover } from "../invitation-templates";
+import { getPlatformMusic, hasPlatformMusicTable, listPlatformMusic, newMusicKey, parseMp3Upload } from "../platform-music";
 import { EMAIL_RE, planConflict, slugify, str, studioSlugError } from "../rules";
 import { deleteObjects, isImageObject, isValidKey, objectSize, presignUpload } from "../storage";
 
@@ -278,6 +279,78 @@ platformRoutes.put("/platform/invitation-templates/:id/cover", async (c) => {
   const templates = await asSystem((tx) => listInvitationTemplates(tx, false));
   const template = templates.find((item) => item.id === id);
   return c.json({ template });
+});
+
+platformRoutes.get("/platform/music", async (c) => {
+  const tracks = await asSystem((tx) => listPlatformMusic(tx, false));
+  return c.json({ tracks });
+});
+
+platformRoutes.post("/platform/music/upload", async (c) => {
+  const parsed = parseMp3Upload(await c.req.json().catch(() => ({})));
+  if (typeof parsed === "string") return c.json({ error: parsed }, 422);
+  const ready = await asSystem((tx) => hasPlatformMusicTable(tx));
+  if (!ready) return c.json({ error: "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate rồi thử lại." }, 500);
+  const { id, key } = newMusicKey();
+  return c.json({ id, key, uploadUrl: await presignUpload(key) });
+});
+
+platformRoutes.post("/platform/music", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const title = str(body.title, 80);
+  const artist = str(body.artist, 80);
+  const key = str(body.key, 200);
+  const id = str(body.id, 80);
+  if (!title) return c.json({ error: "Vui lòng nhập tên bài hát." }, 422);
+  if (!id || !key.startsWith("platform/music/") || !isValidKey(key)) return c.json({ error: "File nhạc không hợp lệ." }, 422);
+  const size = await objectSize(key);
+  if (!size) return c.json({ error: "Chưa nhận được file nhạc. Hãy tải lại." }, 422);
+  const track = await asSystem(async (tx) => {
+    if (!(await hasPlatformMusicTable(tx))) return null;
+    const [count] = await tx<Array<{ total: number }>>`select count(*)::int as total from platform_music`;
+    await tx`
+      insert into platform_music (id, title, artist, storage_key, sort_order)
+      values (${id}, ${title}, ${artist}, ${key}, ${count?.total ?? 0})`;
+    return getPlatformMusic(tx, id);
+  });
+  if (!track) return c.json({ error: "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate rồi thử lại." }, 500);
+  return c.json({ track }, 201);
+});
+
+platformRoutes.patch("/platform/music/:id", async (c) => {
+  const id = c.req.param("id");
+  const body = await c.req.json().catch(() => ({}));
+  const track = await asSystem(async (tx) => {
+    if (!(await hasPlatformMusicTable(tx))) return null;
+    const [existing] = await tx`select id from platform_music where id = ${id}`;
+    if (!existing) return null;
+    const title = body.title != null ? str(body.title, 80) : undefined;
+    const artist = body.artist != null ? str(body.artist, 80) : undefined;
+    const enabled = typeof body.enabled === "boolean" ? body.enabled : undefined;
+    await tx`
+      update platform_music set
+        title = coalesce(${title ?? null}, title),
+        artist = coalesce(${artist ?? null}, artist),
+        enabled = coalesce(${enabled ?? null}, enabled)
+      where id = ${id}`;
+    return getPlatformMusic(tx, id);
+  });
+  if (!track) return c.json({ error: "Không tìm thấy bài hát." }, 404);
+  return c.json({ track });
+});
+
+platformRoutes.delete("/platform/music/:id", async (c) => {
+  const id = c.req.param("id");
+  const key = await asSystem(async (tx) => {
+    if (!(await hasPlatformMusicTable(tx))) return null;
+    const [row] = await tx<Array<{ storageKey: string }>>`select storage_key from platform_music where id = ${id}`;
+    if (!row) return null;
+    await tx`delete from platform_music where id = ${id}`;
+    return row.storageKey;
+  });
+  if (key == null) return c.json({ error: "Không tìm thấy bài hát." }, 404);
+  if (key) await deleteObjects([key]);
+  return c.json({ ok: true });
 });
 
 platformRoutes.post("/platform/payments/:id/reject", async (c) => {

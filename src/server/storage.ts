@@ -7,7 +7,8 @@ import { env } from "./env";
 // Album files live under studios/<studioId>/, profile photos under users/<userId>/,
 // and invitation-template covers under platform/templates/<templateId>/. A signed URL
 // is only minted for a key the caller is allowed to own.
-const KEY_RE = /^(?:(?:studios|users)\/[A-Za-z0-9_-]+|platform\/templates\/[a-z0-9-]+)\/[A-Za-z0-9_\/.-]+$/;
+const KEY_RE =
+  /^(?:(?:studios|users)\/[A-Za-z0-9_-]+\/[A-Za-z0-9_\/.-]+|platform\/templates\/[a-z0-9-]+\/[A-Za-z0-9_\/.-]+|platform\/music\/[A-Za-z0-9_.-]+)$/;
 const UPLOAD_TTL = 15 * 60;
 
 export const MAX_PHOTO_BYTES = 60 * 1024 * 1024;
@@ -17,6 +18,7 @@ const CONTENT_TYPES: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
+  mp3: "audio/mpeg",
 };
 
 export function isValidKey(key: string): boolean {

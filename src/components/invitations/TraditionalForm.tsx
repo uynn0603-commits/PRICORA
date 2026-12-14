@@ -6,6 +6,8 @@ import { SelectMenu } from "@/components/ui/SelectMenu";
 import { Icon } from "@/components/ui/Icon";
 import { photoSrc } from "@/lib/media";
 import { StudioHouseFields } from "./HouseFillCard";
+import { MusicUploadField } from "./MusicUploadField";
+import { ShareImageField } from "./ShareImageField";
 import {
   applyTraditionalMirror,
   emptyEvent,
@@ -66,6 +68,7 @@ function clearImages(content: InvitationContent): InvitationContent {
   return {
     ...content,
     coverImageId: "",
+    shareImageKey: "",
     studioLogoId: "",
     brideFamily: { ...content.brideFamily, familyImageId: "" },
     groomFamily: { ...content.groomFamily, familyImageId: "" },
@@ -176,12 +179,13 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                       <PhotoChoices photos={photos} value={content.coverImageId} onPick={(id) => setContent({ ...content, coverImageId: id })} />
                       <FieldError message={errors.coverImageId} />
                     </div>
+                    <ShareImageField photos={photos} value={content.shareImageKey} onChange={(shareImageKey) => setContent({ ...content, shareImageKey })} />
                     <TextArea id="intro" label="Lời giới thiệu" rows={4} value={content.introduction} onChange={(event) => setContent({ ...content, introduction: event.target.value })} />
                     <div>
                       <p className={ui.label}>Logo studio</p>
                       <PhotoChoices photos={photos} value={content.studioLogoId} onPick={(id) => setContent({ ...content, studioLogoId: id })} />
                     </div>
-                    <TextField id="music" label="Nhạc nền" value={draft.musicUrl} error={errors.musicUrl} placeholder="https://.../bai-hat.mp3" hint="Liên kết https. Khách bấm nút để nghe." onChange={(event) => patch({ musicUrl: event.target.value })} />
+                    <MusicUploadField value={draft.musicUrl} error={errors.musicUrl} onChange={(musicUrl) => patch({ musicUrl })} />
                   </>
                 ) : null}
                 {group.id === "houses" ? (

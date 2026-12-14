@@ -1,12 +1,13 @@
 import { Hono } from "hono";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
-import { contentPhotoIds, fieldErrors, firstError, normalizeContent, TRADITIONAL_TEMPLATE_ID, type InvitationContent } from "@/lib/invitation-content";
+import { contentPhotoIds, fieldErrors, firstError, isStoredMusic, normalizeContent, TRADITIONAL_TEMPLATE_ID, type InvitationContent } from "@/lib/invitation-content";
 import { applyFillToContent, diffFill, fillColumns, fillFromInvitation, type InvitationFillValues } from "@/lib/invitation-fill";
 import { getPlanById } from "@/lib/plans";
 import { WISH_MESSAGE_MAX, WISH_NAME_MAX, type InvitationStatus, type InvitationWish } from "@/lib/types";
 import { requireActivePlan, requireStudio, studioOf, type AppEnv } from "../auth";
 import { newId } from "../crypto";
 import { asStudio, asSystem, postgresUserError, type Tx } from "../db";
+import { listPlatformMusic } from "../platform-music";
 import { studioUsage } from "../data";
 import { listInvitationTemplates, templateSelectable } from "../invitation-templates";
 import { resolveFillInvitation, resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
@@ -56,7 +57,7 @@ async function readInput(tx: Tx, studioId: string, body: Record<string, unknown>
   const mapUrl = str(body.mapUrl, 500);
   const musicUrl = str(body.musicUrl, 500);
   if (mapUrl && !HTTPS.test(mapUrl)) return "Liên kết bản đồ phải bắt đầu bằng https://.";
-  if (musicUrl && !HTTPS.test(musicUrl)) return "Liên kết nhạc phải bắt đầu bằng https://.";
+  if (musicUrl && !HTTPS.test(musicUrl) && !isStoredMusic(musicUrl)) return "Nhạc nền không hợp lệ. Hãy tải file MP3 hoặc chọn bài gợi ý.";
   const albumId = str(body.albumId, 80);
   const templateId = invitationTemplateId(str(body.templateId, 40));
   const traditional = templateId === TRADITIONAL_TEMPLATE_ID;
@@ -266,7 +267,11 @@ invitationRoutes.put("/invitations/:id", async (c) => {
       if (blocked) return c.json({ error: blocked }, 422);
       const [row] = await updateInvitation(tx, existing.id, input);
       if (!row) return c.json({ error: "Không lưu được thiệp. Vui lòng thử lại." }, 500);
-      if (input.content) await deleteObjects(replacedGiftKeys(normalizeContent(existing.content), input.content));
+      if (input.content) {
+        const previous = normalizeContent(existing.content);
+        await deleteObjects([...replacedGiftKeys(previous, input.content), ...replacedShareKeys(previous, input.content)]);
+      }
+      if (existing.musicUrl !== input.music_url && isStudioMusicKey(studioId, existing.musicUrl)) await deleteObjects([existing.musicUrl]);
       return c.json({ invitation: toInvitation(row) });
     });
   } catch (error) {
@@ -365,10 +370,43 @@ function isStudioGiftKey(studioId: string, key: string): boolean {
   return isValidKey(key) && key.startsWith(`studios/${studioId}/invitations/`);
 }
 
+function isStudioMusicKey(studioId: string, key: string): boolean {
+  return isStoredMusic(key) && key.startsWith(`studios/${studioId}/`);
+}
+
+const MAX_MUSIC_BYTES = 15 * 1024 * 1024;
+
+function parseMusicFile(body: Record<string, unknown>): { size: number } | string {
+  const name = String(body.name || "").toLowerCase();
+  const type = String(body.type || "");
+  const size = Number(body.size) || 0;
+  if (!name.endsWith(".mp3") || (type && !type.startsWith("audio/") && type !== "application/octet-stream")) return "Chỉ chấp nhận file MP3.";
+  if (size <= 0) return "File nhạc không hợp lệ.";
+  if (size > MAX_MUSIC_BYTES) return "File nhạc vượt quá 15 MB.";
+  return { size };
+}
+
+invitationRoutes.post("/invitations/music", async (c) => {
+  const { studioId, planId } = studioOf(c);
+  const parsed = parseMusicFile(await c.req.json().catch(() => ({})));
+  if (typeof parsed === "string") return c.json({ error: parsed }, 422);
+  const usage = await asSystem((tx) => studioUsage(tx, studioId));
+  const plan = getPlanById(planId);
+  if (usage.storage + parsed.size > plan.storage) return c.json({ error: `Vượt dung lượng gói ${plan.name}` }, 422);
+  const key = `studios/${studioId}/invitations/music-${newId("m")}.mp3`;
+  return c.json({ key, uploadUrl: await presignUpload(key) });
+});
+
+invitationRoutes.get("/invitations/music-library", async (c) => {
+  const tracks = await asSystem((tx) => listPlatformMusic(tx, true));
+  return c.json({ tracks });
+});
+
 function giftKeysError(studioId: string, content: InvitationContent): string | null {
   for (const key of [content.groomFamily.bankQrKey, content.brideFamily.bankQrKey]) {
     if (key && !isStudioGiftKey(studioId, key)) return "Ảnh QR không hợp lệ.";
   }
+  if (content.shareImageKey && !isStudioShareKey(studioId, content.shareImageKey)) return "Ảnh chia sẻ không hợp lệ.";
   return null;
 }
 
@@ -378,6 +416,38 @@ function replacedGiftKeys(previous: InvitationContent, next: InvitationContent):
   if (previous.brideFamily.bankQrKey && previous.brideFamily.bankQrKey !== next.brideFamily.bankQrKey) keys.push(previous.brideFamily.bankQrKey);
   return keys;
 }
+
+function isStudioShareKey(studioId: string, key: string): boolean {
+  return isValidKey(key) && key.startsWith(`studios/${studioId}/invitations/share-`);
+}
+
+function replacedShareKeys(previous: InvitationContent, next: InvitationContent): string[] {
+  if (previous.shareImageKey && previous.shareImageKey !== next.shareImageKey) return [previous.shareImageKey];
+  return [];
+}
+
+const MAX_SHARE_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function parseShareImageFile(body: Record<string, unknown>): { size: number } | string {
+  const name = String(body.name || "").toLowerCase();
+  const type = String(body.type || "");
+  const size = Number(body.size) || 0;
+  if (!name.endsWith(".jpg") && !name.endsWith(".jpeg") && type !== "image/jpeg") return "Ảnh chia sẻ phải là JPEG.";
+  if (size <= 0) return "Ảnh chia sẻ không hợp lệ.";
+  if (size > MAX_SHARE_IMAGE_BYTES) return "Ảnh chia sẻ vượt quá 8 MB.";
+  return { size };
+}
+
+invitationRoutes.post("/invitations/share-image", async (c) => {
+  const { studioId, planId } = studioOf(c);
+  const parsed = parseShareImageFile(await c.req.json().catch(() => ({})));
+  if (typeof parsed === "string") return c.json({ error: parsed }, 422);
+  const usage = await asSystem((tx) => studioUsage(tx, studioId));
+  const plan = getPlanById(planId);
+  if (usage.storage + parsed.size > plan.storage) return c.json({ error: `Vượt dung lượng gói ${plan.name}` }, 422);
+  const key = `studios/${studioId}/invitations/share-${newId("og")}.jpg`;
+  return c.json({ key, uploadUrl: await presignUpload(key) });
+});
 
 function parseGiftQrFile(body: Record<string, unknown>): { ext: string; size: number } | string {
   const ext = giftQrExt(String(body.name || ""), String(body.type || ""));

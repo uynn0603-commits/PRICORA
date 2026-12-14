@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { photoSrc } from "@/lib/media";
 import { emptyContent, giftQrSrc, hasGiftAccount, isBlankContent, type FamilySide, type InvitationContent } from "@/lib/invitation-content";
 import { canChiYear, solarToLunar } from "@/lib/lunar";
 import { VB_ASSETS } from "@/lib/vintage-burgundy-assets";
 import type { Invitation, Photo } from "@/lib/types";
-import { MusicButton } from "./MusicButton";
+import { MusicButton, type MusicButtonHandle } from "./MusicButton";
 import { VbAlbumSlider, type AlbumSlide } from "./VbAlbumSlider";
 import { VbGiftBox, type GiftAccount } from "./VbGiftBox";
 import { VbGuestbook } from "./VbGuestbook";
@@ -71,6 +71,16 @@ function shortDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   if (!year || !month || !day) return "";
   return new Date(year, month - 1, day).toLocaleDateString("vi-VN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function dayMonth(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return `${day}/${month}`;
+}
+
+function addMinutes(time: string, minutes: number): string {
+  return minusMinutes(time, -minutes);
 }
 
 function Frame({ photo, className, alt }: { photo?: Photo; className: string; alt: string }) {
@@ -166,16 +176,38 @@ function SideTabs({
   );
 }
 
-type Schedule = { key: string; side: string; when: string; items: { time: string; label: string; icon?: string }[] };
+type ScheduleItem = { time: string; label: string; icon?: string };
+type Schedule = { key: string; side: string; when: string; items: ScheduleItem[] };
 
-function buildSchedule(start: string): Schedule["items"] {
+/** Ăn cỗ: đón khách = giờ tiệc − 30; ghi ngày cạnh khai tiệc nếu khác ngày lễ. */
+function buildFeastSchedule(partyTime: string, partyDate = "", riteDate = ""): ScheduleItem[] {
+  const dayNote = partyDate && riteDate && partyDate !== riteDate ? ` (${dayMonth(partyDate)})` : "";
   return [
-    { time: minusMinutes(start, 30), label: "Đón khách" },
-    { time: start, label: "Khai tiệc", icon: VB_ASSETS.timeline.camera },
-    { time: minusMinutes(start, -30), label: "Nghi thức cưới", icon: VB_ASSETS.timeline.cake },
-    { time: minusMinutes(start, -60), label: "Cắt bánh & nâng ly", icon: VB_ASSETS.timeline.cook },
-    { time: minusMinutes(start, -150), label: "Kết thúc tiệc" },
-  ];
+    { time: minusMinutes(partyTime, 30), label: "Đón khách" },
+    { time: partyTime, label: `Khai tiệc${dayNote}`, icon: VB_ASSETS.timeline.camera },
+    { time: addMinutes(partyTime, 30), label: "Nghi thức cưới", icon: VB_ASSETS.timeline.cake },
+    { time: addMinutes(partyTime, 60), label: "Cắt bánh & nâng ly", icon: VB_ASSETS.timeline.cook },
+    { time: addMinutes(partyTime, 150), label: "Kết thúc tiệc" },
+  ].filter((item) => item.time);
+}
+
+/** Nhà trai — tab lễ thành hôn. */
+function buildGroomCeremonySchedule(ceremonyTime: string): ScheduleItem[] {
+  return [
+    { time: ceremonyTime, label: "Lễ thành hôn", icon: VB_ASSETS.timeline.cake },
+    { time: addMinutes(ceremonyTime, 60), label: "Kết thúc" },
+  ].filter((item) => item.time);
+}
+
+/** Nhà gái — sau lễ vu quy: đưa dâu → lễ thành hôn → kết thúc. */
+function buildBrideCeremonySchedule(vuQuyTime: string, thanhHonTime = ""): ScheduleItem[] {
+  const wedding = thanhHonTime && thanhHonTime !== vuQuyTime ? thanhHonTime : addMinutes(vuQuyTime, 60);
+  return [
+    { time: vuQuyTime, label: "Lễ vu quy", icon: VB_ASSETS.timeline.cake },
+    { time: addMinutes(vuQuyTime, 30), label: "Đưa dâu", icon: VB_ASSETS.timeline.camera },
+    { time: wedding, label: "Lễ thành hôn", icon: VB_ASSETS.timeline.cook },
+    { time: addMinutes(wedding, 30), label: "Kết thúc" },
+  ].filter((item) => item.time);
 }
 
 function ScheduleCard({ schedules }: { schedules: Schedule[] }) {
@@ -193,7 +225,7 @@ function ScheduleCard({ schedules }: { schedules: Schedule[] }) {
         <ol className="relative mx-auto mt-[clamp(1rem,5cqw,1.5rem)] w-full max-w-[19rem]">
           <span className="absolute bottom-[1.1rem] left-[42%] top-[1.1rem] w-px bg-[var(--vb-ivory-light)]/35" aria-hidden="true" />
           {schedule.items.map((item) => (
-            <li key={item.label} className="relative grid h-[clamp(3rem,13cqw,3.6rem)] grid-cols-[20%_22%_auto_1fr] items-center">
+            <li key={`${item.time}-${item.label}`} className="relative grid min-h-[clamp(3rem,13cqw,3.6rem)] grid-cols-[20%_22%_auto_1fr] items-center py-1">
               <span className="flex justify-center">
                 {item.icon ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -202,7 +234,7 @@ function ScheduleCard({ schedules }: { schedules: Schedule[] }) {
               </span>
               <span className="pr-[clamp(0.6rem,3.5cqw,1.1rem)] text-right font-playfair text-[clamp(12px,3.6cqw,15px)] font-semibold">{item.time}</span>
               <span className="relative z-[1] -ml-[5px] h-[11px] w-[11px] rounded-full border-2 border-[#4d1417] bg-[var(--vb-ivory-light)] ring-1 ring-[var(--vb-ivory-light)]/70" />
-              <span className="pl-[clamp(0.9rem,5cqw,1.5rem)] text-left font-playfair text-[clamp(11.5px,3.4cqw,14px)] text-[var(--vb-ivory-light)]/85">{item.label}</span>
+              <span className="pl-[clamp(0.9rem,5cqw,1.5rem)] text-left font-playfair text-[clamp(11.5px,3.4cqw,14px)] leading-snug text-[var(--vb-ivory-light)]/85">{item.label}</span>
             </li>
           ))}
         </ol>
@@ -348,7 +380,7 @@ function CoverSpray({ mirrored = false }: { mirrored?: boolean }) {
 
 function CoverOrnament() {
   return (
-    <span className="mx-auto mt-3 flex items-center gap-2.5 text-[var(--vb-rose-brown)]" aria-hidden="true">
+    <span className="mx-auto mt-2 flex items-center gap-2.5 text-[var(--vb-rose-brown)] @xl:mt-3" aria-hidden="true">
       <span className="h-px w-9 bg-current opacity-70" />
       <span className="font-cormorant text-[13px] leading-none">❦</span>
       <span className="h-px w-9 bg-current opacity-70" />
@@ -368,17 +400,17 @@ function Cover({
   onOpen: () => void;
 }) {
   return (
-    <section className="vb-cover @container relative grid h-full min-h-0 w-full min-w-0 flex-1 place-items-center overflow-x-hidden px-5 py-10 @xl:px-8">
+    <section className="vb-cover @container relative grid h-full min-h-0 w-full min-w-0 flex-1 place-items-center overflow-x-hidden px-4 py-6 @xl:px-8 @xl:py-10">
       <CoverFallingHearts />
 
-      <div className="vb-cover-stage relative z-10 w-full @xl:w-[min(92cqw,32.5rem)]">
-        <div className="vb-cover-card relative mx-auto aspect-[7/10] w-full overflow-hidden rounded-lg @xl:aspect-[26/21] shadow-[0_24px_60px_rgb(24_4_6/0.5)]">
+      <div className="vb-cover-stage relative z-10 w-full max-w-[22.5rem] @xl:w-[min(92cqw,32.5rem)] @xl:max-w-none">
+        <div className="vb-cover-card relative mx-auto aspect-[6/7] w-full overflow-hidden rounded-lg @xl:aspect-[26/21] shadow-[0_24px_60px_rgb(24_4_6/0.5)]">
           <CoverSpray />
           <CoverSpray mirrored />
 
-          <div className="relative z-10 flex h-full flex-col items-center justify-center px-[14%] py-10 text-center @xl:px-[24%] @xl:py-8">
+          <div className="relative z-10 flex h-full flex-col items-center justify-between px-[10%] pb-5 pt-6 text-center @xl:justify-center @xl:px-[24%] @xl:py-8">
             <span
-              className="vb-cover-badge grid h-[clamp(2.15rem,8.5cqw,2.85rem)] w-[clamp(2.15rem,8.5cqw,2.85rem)] shrink-0 place-items-center rounded-full bg-[var(--vb-burgundy)] text-[var(--vb-ivory-light)]"
+              className="vb-cover-badge grid h-[clamp(2.35rem,9cqw,2.85rem)] w-[clamp(2.35rem,9cqw,2.85rem)] shrink-0 place-items-center rounded-full bg-[var(--vb-burgundy)] text-[var(--vb-ivory-light)]"
               aria-hidden="true"
             >
               <svg viewBox="4 5 16 16" className="h-[46%] w-[46%]" fill="currentColor">
@@ -386,21 +418,23 @@ function Cover({
               </svg>
             </span>
 
-            <h1 className="mt-4 font-cormorant text-[clamp(1.5rem,6.4cqw,2.35rem)] font-normal leading-[1.05] text-[var(--vb-text-primary)]">
-              <span className="block whitespace-nowrap">{groomName}</span>
-              <span className="block py-0.5 text-[0.55em] font-semibold leading-[1.1]">&</span>
-              <span className="block whitespace-nowrap">{brideName}</span>
-            </h1>
+            <div className="flex flex-col items-center">
+              <h1 className="mt-2 font-cormorant text-[clamp(1.9rem,8.6cqw,2.55rem)] font-normal leading-[1.02] text-[var(--vb-text-primary)] @xl:mt-4">
+                <span className="block whitespace-nowrap">{groomName}</span>
+                <span className="block py-0.5 text-[0.55em] font-semibold leading-[1.1]">&</span>
+                <span className="block whitespace-nowrap">{brideName}</span>
+              </h1>
 
-            <CoverOrnament />
+              <CoverOrnament />
 
-            {dateLabel ? (
-              <p className="mt-2 whitespace-nowrap font-lora text-[clamp(0.85rem,3.2cqw,1.1rem)] text-[var(--vb-text-secondary)]">{dateLabel}</p>
-            ) : null}
+              {dateLabel ? (
+                <p className="mt-1.5 whitespace-nowrap font-lora text-[clamp(0.98rem,3.9cqw,1.2rem)] text-[var(--vb-text-secondary)] @xl:mt-2">{dateLabel}</p>
+              ) : null}
 
-            <p className="mt-3 font-lora text-[clamp(0.85rem,3.2cqw,1.1rem)] text-[var(--vb-rose-brown)]">Thân Mời</p>
+              <p className="mt-2 font-lora text-[clamp(0.98rem,3.9cqw,1.2rem)] text-[var(--vb-rose-brown)] @xl:mt-3">Thân Mời</p>
+            </div>
 
-            <button type="button" className="vb-btn-cover vb-btn-cover-pulse mt-6 w-auto shrink-0" onClick={onOpen}>
+            <button type="button" className="vb-btn-cover vb-btn-cover-pulse mt-2 w-auto shrink-0 text-[1.05rem] @xl:mt-6" onClick={onOpen}>
               Mở thiệp
             </button>
           </div>
@@ -426,9 +460,11 @@ export function VintageBurgundy({
   const entranceControlled = entranceRevealed !== undefined;
   const [openLocal, setOpenLocal] = useState(false);
   const open = entranceControlled ? entranceRevealed : openLocal;
+  const musicRef = useRef<MusicButtonHandle>(null);
   const revealInvitation = () => {
     if (entranceControlled) onEntranceReveal?.();
     else setOpenLocal(true);
+    musicRef.current?.play();
   };
   const content = resolveContent(invitation);
   const byId = useMemo(() => new Map(photos.map((photo) => [photo.id, photo])), [photos]);
@@ -506,13 +542,27 @@ export function VintageBurgundy({
     "vu-quy": "Lễ vu quy",
     "bride-party": "Ăn cỗ nhà gái",
   };
+  const riteDateOf = (type: "ceremony" | "vu-quy") => events.find((event) => event.type === type && event.date)?.date || invitation.weddingDate || "";
+  const thanhHonTime = events.find((event) => event.type === "ceremony" && event.startTime)?.startTime || "";
+  const scheduleItemsFor = (type: string, time: string, date: string): ScheduleItem[] => {
+    if (type === "groom-party") return buildFeastSchedule(time, date, riteDateOf("ceremony"));
+    if (type === "bride-party") return buildFeastSchedule(time, date, riteDateOf("vu-quy"));
+    if (type === "ceremony") return buildGroomCeremonySchedule(time);
+    if (type === "vu-quy") return buildBrideCeremonySchedule(time, thanhHonTime);
+    return buildFeastSchedule(time, date, invitation.weddingDate || "");
+  };
   const sideSchedules: Schedule[] = events
     .filter((event) => event.startTime && scheduleLabel[event.type])
-    .map((event) => ({ key: event.id, side: scheduleLabel[event.type], when: eventWhen(event), items: buildSchedule(event.startTime) }));
+    .map((event) => ({
+      key: event.id,
+      side: scheduleLabel[event.type],
+      when: eventWhen(event),
+      items: scheduleItemsFor(event.type, event.startTime, event.date),
+    }));
   const schedules: Schedule[] = sideSchedules.length
     ? sideSchedules
     : partyTime
-      ? [{ key: "main", side: "Tiệc cưới", when: "", items: buildSchedule(partyTime) }]
+      ? [{ key: "main", side: "Tiệc cưới", when: "", items: buildFeastSchedule(partyTime, invitation.weddingDate, invitation.weddingDate) }]
       : [];
   const giftAccounts: GiftAccount[] = [
     { key: "groom", role: "Chú rể", name: invitation.groomName, side: content.groomFamily },
@@ -529,8 +579,8 @@ export function VintageBurgundy({
   const scrollToGuestbook = () => document.getElementById("vb-guestbook")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const musicClass = preview
-    ? "sticky bottom-4 z-30 ml-auto mr-4 mt-4 block w-fit rounded-full bg-[var(--vb-burgundy)] px-4 py-2 font-lora text-[12px] tracking-wide text-[var(--vb-ivory-light)]"
-    : "fixed bottom-5 right-5 z-30 rounded-full bg-[var(--vb-burgundy)] px-4 py-2 font-lora text-[12px] tracking-wide text-[var(--vb-ivory-light)]";
+    ? "sticky bottom-4 z-30 ml-auto mr-4 mt-4"
+    : "fixed bottom-5 right-5 z-30";
 
   return (
     <article
@@ -802,7 +852,7 @@ export function VintageBurgundy({
         </div>
       ) : null}
 
-      <MusicButton url={invitation.musicUrl} className={musicClass} />
+      <MusicButton ref={musicRef} url={invitation.musicUrl} variant="vintage" visible={open} className={musicClass} />
     </article>
   );
 }

@@ -22,6 +22,7 @@ import type {
   Photo,
   Plan,
   PlatformBank,
+  PlatformMusicTrack,
   PlatformPaymentRequest,
   Role,
   Session,
@@ -978,6 +979,63 @@ export async function uploadGiftQr(file: File, fillToken?: string): Promise<stri
   const intent = await api<{ key: string; uploadUrl: string }>(path, { body: { name: file.name, type: file.type, size: file.size } });
   await withRetry(() => uploadFile(intent.uploadUrl, file));
   return intent.key;
+}
+
+export async function uploadShareImage(file: File): Promise<string> {
+  const intent = await api<{ key: string; uploadUrl: string }>("/invitations/share-image", {
+    body: { name: file.name || "share.jpg", type: file.type || "image/jpeg", size: file.size },
+  });
+  await withRetry(() => uploadFile(intent.uploadUrl, file));
+  return intent.key;
+}
+
+export async function uploadInvitationMusic(file: File): Promise<string> {
+  const intent = await api<{ key: string; uploadUrl: string }>("/invitations/music", { body: { name: file.name, type: file.type, size: file.size } });
+  await withRetry(() => uploadFile(intent.uploadUrl, file));
+  return intent.key;
+}
+
+export async function loadMusicLibrary(): Promise<PlatformMusicTrack[]> {
+  try {
+    const { tracks } = await api<{ tracks: PlatformMusicTrack[] }>("/invitations/music-library");
+    return tracks;
+  } catch {
+    return [];
+  }
+}
+
+export async function loadPlatformMusic(): Promise<PlatformMusicTrack[]> {
+  const { tracks } = await api<{ tracks: PlatformMusicTrack[] }>("/platform/music");
+  return tracks;
+}
+
+export async function uploadPlatformMusic(file: File, title: string, artist: string): Promise<Outcome<{ track: PlatformMusicTrack }>> {
+  try {
+    const intent = await api<{ id: string; key: string; uploadUrl: string }>("/platform/music/upload", { body: { name: file.name, type: file.type, size: file.size } });
+    await withRetry(() => uploadFile(intent.uploadUrl, file));
+    const { track } = await api<{ track: PlatformMusicTrack }>("/platform/music", { body: { id: intent.id, key: intent.key, title, artist } });
+    return { ok: true, track };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Không tải được bài hát.") };
+  }
+}
+
+export async function savePlatformMusic(id: string, input: { title?: string; artist?: string; enabled?: boolean }): Promise<Outcome<{ track: PlatformMusicTrack }>> {
+  try {
+    const { track } = await api<{ track: PlatformMusicTrack }>(`/platform/music/${encodeURIComponent(id)}`, { method: "PATCH", body: input });
+    return { ok: true, track };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function deletePlatformMusic(id: string): Promise<Outcome> {
+  try {
+    await api(`/platform/music/${encodeURIComponent(id)}`, { method: "DELETE", body: {} });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 function saveOrder(album: Album) {

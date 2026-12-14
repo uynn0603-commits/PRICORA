@@ -25,6 +25,22 @@ const PHOTO_KIND_IDS = new Set<string>(PHOTO_KINDS.map((item) => item.id));
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HTTPS = /^https:\/\/\S+$/;
+const MUSIC_KEY =
+  /^(studios\/[A-Za-z0-9_-]+\/invitations\/music-[A-Za-z0-9_.-]+\.mp3|platform\/music\/[A-Za-z0-9_.-]+\.mp3)$/i;
+
+export function isStoredMusic(value: string): boolean {
+  return MUSIC_KEY.test(value);
+}
+
+export function isMusicValue(value: string): boolean {
+  return !value || HTTPS.test(value) || isStoredMusic(value);
+}
+
+export function musicSrc(value: string): string {
+  if (!value) return "";
+  if (HTTPS.test(value) || value.startsWith("/")) return value;
+  return isStoredMusic(value) ? `/api/media/file/${value}` : "";
+}
 
 export const LIMITS = { photos: 24, events: 8, places: 8 } as const;
 
@@ -81,6 +97,8 @@ export interface InvitationContent {
   invitationTitle: string;
   introduction: string;
   coverImageId: string;
+  /** Cropped 1:1 JPEG key used for social link previews (og:image). */
+  shareImageKey: string;
   studioLogoId: string;
   brideFamily: FamilySide;
   groomFamily: FamilySide;
@@ -190,11 +208,16 @@ export function giftQrSrc(key: string): string {
   return key ? `/api/media/file/${key}` : "";
 }
 
+export function shareImageSrc(key: string): string {
+  return key ? `/api/media/file/${key}` : "";
+}
+
 export function emptyContent(): InvitationContent {
   return {
     invitationTitle: "",
     introduction: "",
     coverImageId: "",
+    shareImageKey: "",
     studioLogoId: "",
     brideFamily: emptyFamily(),
     groomFamily: emptyFamily(),
@@ -288,6 +311,7 @@ export function normalizeContent(value: unknown, dropEmpty = false): InvitationC
     invitationTitle: clip(row.invitationTitle, 80),
     introduction: clip(row.introduction, 1500),
     coverImageId: clip(row.coverImageId, 80),
+    shareImageKey: clip(row.shareImageKey, 200),
     studioLogoId: clip(row.studioLogoId, 80),
     brideFamily: side(row.brideFamily),
     groomFamily: side(row.groomFamily),
@@ -312,6 +336,7 @@ export function isBlankContent(content: InvitationContent): boolean {
     content.invitationTitle ||
     content.introduction ||
     content.coverImageId ||
+    content.shareImageKey ||
     content.studioLogoId ||
     family(content.brideFamily) ||
     family(content.groomFamily) ||
@@ -453,7 +478,8 @@ export function houseLabel(house: House): string {
 
 type HouseView = Pick<InvitationDraft, "weddingDate" | "weddingTime" | "venue" | "address" | "mapUrl" | "content">;
 
-// One house's thiệp: drops the other house's ceremony, feast, map links and gift box.
+// One house's thiệp: drops the other house's ceremony, feast and map links.
+// Gift QR stays on both thiệp so khách nhà trai / nhà gái đều thấy đủ hai mã.
 export function invitationForHouse<T extends HouseView>(invitation: T, house: House): T {
   const content = invitation.content;
   const ceremony = content.events.find((event) => event.type === "ceremony");
@@ -463,7 +489,6 @@ export function invitationForHouse<T extends HouseView>(invitation: T, house: Ho
   const mine = own.flatMap((type) => events.filter((event) => event.type === type));
   const dated = mine.find((event) => event.date);
   const placed = mine.find((event) => event.venueName || event.venueAddress || event.mapUrl);
-  const other = house === "groom" ? "brideFamily" : "groomFamily";
   return {
     ...invitation,
     weddingDate: ceremony?.date || invitation.weddingDate,
@@ -476,7 +501,6 @@ export function invitationForHouse<T extends HouseView>(invitation: T, house: Ho
       events,
       places: content.places.filter((place) => !place.eventId || kept.has(place.eventId)),
       calendarHighlightDate: dated?.date || content.calendarHighlightDate,
-      [other]: { ...content[other], giftMode: "off", bankId: "", bankAccount: "", bankHolder: "", bankQrKey: "" },
     },
   };
 }
@@ -516,7 +540,7 @@ export function fieldErrors(draft: InvitationDraft, knownPhotoIds?: Set<string> 
   if (!draft.groomName.trim()) errors.groomName = "Vui lòng nhập họ tên chú rể.";
   if (!draft.brideName.trim()) errors.brideName = "Vui lòng nhập họ tên cô dâu.";
   if (draft.weddingDate && !DATE_RE.test(draft.weddingDate)) errors.weddingDate = "Ngày cưới không hợp lệ.";
-  if (draft.musicUrl && !HTTPS.test(draft.musicUrl)) errors.musicUrl = "Liên kết nhạc phải bắt đầu bằng https://.";
+  if (draft.musicUrl && !isMusicValue(draft.musicUrl)) errors.musicUrl = "Nhạc nền không hợp lệ. Hãy tải file MP3.";
   if (draft.mapUrl && !HTTPS.test(draft.mapUrl)) errors.mapUrl = "Liên kết bản đồ phải bắt đầu bằng https://.";
   draft.content.events.forEach((event, index) => {
     if (event.mapUrl && !HTTPS.test(event.mapUrl)) errors[`events.${index}.mapUrl`] = "Liên kết bản đồ phải bắt đầu bằng https://.";
