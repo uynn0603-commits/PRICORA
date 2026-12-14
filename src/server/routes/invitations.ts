@@ -5,8 +5,8 @@ import { applyFillToContent, diffFill, fillColumns, fillFromInvitation, type Inv
 import { getPlanById } from "@/lib/plans";
 import { WISH_MESSAGE_MAX, WISH_NAME_MAX, type InvitationStatus, type InvitationWish } from "@/lib/types";
 import { requireActivePlan, requireStudio, studioOf, type AppEnv } from "../auth";
-import { newId, randomToken } from "../crypto";
-import { asStudio, asSystem, type Tx } from "../db";
+import { newId } from "../crypto";
+import { asStudio, asSystem, postgresUserError, type Tx } from "../db";
 import { studioUsage } from "../data";
 import { listInvitationTemplates, templateSelectable } from "../invitation-templates";
 import { resolveFillInvitation, resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
@@ -155,6 +155,34 @@ function stored(tx: Tx, input: InvitationInput, extra: Record<string, unknown> =
   return { ...extra, ...rest, ...(content ? { content: tx.json(content) } : {}) };
 }
 
+function missingColumn(error: unknown, column: string): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String(error.code) : "";
+  const message = "message" in error ? String(error.message) : "";
+  return code === "42703" && message.includes(column);
+}
+
+async function insertInvitation(tx: Tx, input: InvitationInput, extra: Record<string, unknown>): Promise<InvitationRow[]> {
+  return tx<InvitationRow[]>`insert into invitations ${tx(stored(tx, input, extra))} returning *`;
+}
+
+async function updateInvitation(tx: Tx, id: string, input: InvitationInput): Promise<InvitationRow[]> {
+  await tx`savepoint invitation_update`;
+  try {
+    return await tx<InvitationRow[]>`
+      update invitations set ${tx(stored(tx, input))}, fill_seen_at = now(), updated_at = now()
+      where id = ${id}
+      returning *`;
+  } catch (error) {
+    if (!missingColumn(error, "fill_seen_at")) throw error;
+    await tx`rollback to invitation_update`;
+    return tx<InvitationRow[]>`
+      update invitations set ${tx(stored(tx, input))}, updated_at = now()
+      where id = ${id}
+      returning *`;
+  }
+}
+
 async function uniqueSlug(tx: Tx, studioId: string, base: string): Promise<string> {
   const root = slugify(base) || "thiep";
   const rows = await tx<Array<{ slug: string }>>`select slug from invitations where studio_id = ${studioId} and (slug = ${root} or slug like ${`${root}-%`})`;
@@ -178,44 +206,53 @@ invitationRoutes.get("/invitations", async (c) => {
 invitationRoutes.post("/invitations", async (c) => {
   const { studioId, planId } = studioOf(c);
   const body = await c.req.json().catch(() => ({}));
-  return asStudio(studioId, async (tx) => {
-    const input = await readInput(tx, studioId, body);
-    if (typeof input === "string") return c.json({ error: input }, 422);
-    const plan = getPlanById(planId);
-    if (plan.invitations != null) {
-      const [count] = await tx<Array<{ total: number }>>`select count(*)::int as total from invitations where studio_id = ${studioId}`;
-      if (count.total >= plan.invitations) {
-        return c.json({ error: `Gói ${plan.name} cho phép tối đa ${plan.invitations} thiệp. Nâng cấp gói để tạo thêm.` }, 422);
+  try {
+    return await asStudio(studioId, async (tx) => {
+      const input = await readInput(tx, studioId, body);
+      if (typeof input === "string") return c.json({ error: input }, 422);
+      const plan = getPlanById(planId);
+      if (plan.invitations != null) {
+        const [count] = await tx<Array<{ total: number }>>`select count(*)::int as total from invitations where studio_id = ${studioId}`;
+        if (count.total >= plan.invitations) {
+          return c.json({ error: `Gói ${plan.name} cho phép tối đa ${plan.invitations} thiệp. Nâng cấp gói để tạo thêm.` }, 422);
+        }
       }
-    }
-    const blocked = await templateSelectable(tx, input.template_id);
-    if (blocked) return c.json({ error: blocked }, 422);
-    const id = newId("inv");
-    const slug = await uniqueSlug(tx, studioId, `${input.groom_name}-${input.bride_name}`);
-    const [row] = await tx<InvitationRow[]>`
-      insert into invitations ${tx(stored(tx, input, { id, studio_id: studioId, slug, fill_token: randomToken(18) }))}
-      returning *`;
-    return c.json({ invitation: toInvitation(row) }, 201);
-  });
+      const blocked = await templateSelectable(tx, input.template_id);
+      if (blocked) return c.json({ error: blocked }, 422);
+      const id = newId("inv");
+      const slug = await uniqueSlug(tx, studioId, `${input.groom_name}-${input.bride_name}`);
+      const [row] = await insertInvitation(tx, input, { id, studio_id: studioId, slug });
+      if (!row) return c.json({ error: "Không tạo được thiệp. Vui lòng thử lại." }, 500);
+      return c.json({ invitation: toInvitation(row) }, 201);
+    });
+  } catch (error) {
+    const message = postgresUserError(error);
+    if (message) return c.json({ error: message }, 500);
+    throw error;
+  }
 });
 
 invitationRoutes.put("/invitations/:id", async (c) => {
   const { studioId } = studioOf(c);
   const body = await c.req.json().catch(() => ({}));
-  return asStudio(studioId, async (tx) => {
-    const [existing] = await tx<InvitationRow[]>`select * from invitations where id = ${c.req.param("id")} and studio_id = ${studioId}`;
-    if (!existing) return c.json({ error: "Không tìm thấy thiệp." }, 404);
-    const input = await readInput(tx, studioId, body);
-    if (typeof input === "string") return c.json({ error: input }, 422);
-    const blocked = await templateSelectable(tx, input.template_id, existing.templateId);
-    if (blocked) return c.json({ error: blocked }, 422);
-    const [row] = await tx<InvitationRow[]>`
-      update invitations set ${tx(stored(tx, input))}, fill_seen_at = now(), updated_at = now()
-      where id = ${existing.id}
-      returning *`;
-    if (input.content) await deleteObjects(replacedGiftKeys(normalizeContent(existing.content), input.content));
-    return c.json({ invitation: toInvitation(row) });
-  });
+  try {
+    return await asStudio(studioId, async (tx) => {
+      const [existing] = await tx<InvitationRow[]>`select * from invitations where id = ${c.req.param("id")} and studio_id = ${studioId}`;
+      if (!existing) return c.json({ error: "Không tìm thấy thiệp." }, 404);
+      const input = await readInput(tx, studioId, body);
+      if (typeof input === "string") return c.json({ error: input }, 422);
+      const blocked = await templateSelectable(tx, input.template_id, existing.templateId);
+      if (blocked) return c.json({ error: blocked }, 422);
+      const [row] = await updateInvitation(tx, existing.id, input);
+      if (!row) return c.json({ error: "Không lưu được thiệp. Vui lòng thử lại." }, 500);
+      if (input.content) await deleteObjects(replacedGiftKeys(normalizeContent(existing.content), input.content));
+      return c.json({ invitation: toInvitation(row) });
+    });
+  } catch (error) {
+    const message = postgresUserError(error);
+    if (message) return c.json({ error: message }, 500);
+    throw error;
+  }
 });
 
 invitationRoutes.delete("/invitations/:id", async (c) => {

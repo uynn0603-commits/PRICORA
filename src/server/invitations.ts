@@ -35,6 +35,12 @@ export interface InvitationRow {
 }
 
 // `date` columns arrive as Date objects; stringifying one gives "Sun Dec 20", not an ISO day.
+function iso(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  return String(value);
+}
+
 function day(value: unknown): string {
   if (!value) return "";
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
@@ -70,10 +76,10 @@ export function toInvitation(row: InvitationRow): Invitation {
     content: normalizeContent(row.content),
     fillToken: row.fillToken || "",
     fillChanges: parseFillChanges(row.fillChanges),
-    customerUpdatedAt: row.customerUpdatedAt ? row.customerUpdatedAt.toISOString() : "",
-    fillSeenAt: row.fillSeenAt ? row.fillSeenAt.toISOString() : "",
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    customerUpdatedAt: iso(row.customerUpdatedAt),
+    fillSeenAt: iso(row.fillSeenAt),
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt),
   };
 }
 
