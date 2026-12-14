@@ -22,7 +22,7 @@ invitationRoutes.use("/invitations", async (c, next) => (c.req.method === "GET" 
 invitationRoutes.use("/invitations/*", async (c, next) => (c.req.method === "GET" ? next() : requireActivePlan(c, next)));
 
 const STATUSES = new Set<InvitationStatus>(["published", "draft"]);
-const MAX_PHOTOS = 12;
+const MAX_PHOTOS = 16;
 const HTTPS = /^https:\/\/\S+$/;
 
 interface InvitationInput {

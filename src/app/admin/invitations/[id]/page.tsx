@@ -8,13 +8,15 @@ import { InvitationView } from "@/components/invitations/InvitationView";
 import type { InvitationViewProps } from "@/components/invitations/types";
 import { StudioHouseFields } from "@/components/invitations/HouseFillCard";
 import { MusicUploadField } from "@/components/invitations/MusicUploadField";
+import { PhotoCropModal } from "@/components/invitations/PhotoCropModal";
+import { PhotoPickThumb } from "@/components/invitations/PhotoPickThumb";
 import { ShareImageField } from "@/components/invitations/ShareImageField";
 import { TraditionalForm } from "@/components/invitations/TraditionalForm";
 import { PageHeader, SelectField, TextArea, TextField } from "@/components/ui/fields";
 import { Icon } from "@/components/ui/Icon";
 import { copyText } from "@/lib/clipboard";
 import { cn, formDirty } from "@/lib/format";
-import { applyTraditionalMirror, contentFromLegacy, contentPhotoIds, emptyContent, fieldErrors, HOUSES, invitationForHouse, isBlankContent, normalizeContent, TRADITIONAL_TEMPLATE_ID, type House, type HouseMode, type InvitationDraft } from "@/lib/invitation-content";
+import { applyTraditionalMirror, contentFromLegacy, contentPhotoIds, emptyContent, fieldErrors, HOUSES, invitationForHouse, isBlankContent, normalizeContent, TRADITIONAL_TEMPLATE_ID, type House, type HouseMode, type InvitationDraft, type PhotoCrop } from "@/lib/invitation-content";
 import { applyFillToDraft, fillFromInvitation, pendingFillKeys } from "@/lib/invitation-fill";
 import { photoSrc } from "@/lib/media";
 import { toast } from "@/lib/overlay";
@@ -170,6 +172,7 @@ export default function InvitationEditorPage() {
   const [ready, setReady] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [croppingId, setCroppingId] = useState("");
   const [preview, setPreview] = useState(false);
   const [previewHouse, setPreviewHouse] = useState<House>("groom");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -258,15 +261,24 @@ export default function InvitationEditorPage() {
   const plan = getPlan();
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
 
+  const setPhotoCrop = (photoId: string, crop: PhotoCrop | null) => {
+    setForm((current) => {
+      const photoCrops = { ...current.content.photoCrops };
+      if (crop) photoCrops[photoId] = crop;
+      else delete photoCrops[photoId];
+      return { ...current, content: { ...current.content, photoCrops } };
+    });
+  };
+
   const togglePhoto = (photoId: string) => {
-    if (!form.photoIds.includes(photoId) && form.photoIds.length >= 12) {
-      toast("Một thiệp chọn tối đa 12 ảnh.", "error");
+    if (!form.photoIds.includes(photoId) && form.photoIds.length >= 16) {
+      toast("Một thiệp chọn tối đa 16 ảnh.", "error");
       return;
     }
     setForm((current) => {
       const has = current.photoIds.includes(photoId);
       if (has) return { ...current, photoIds: current.photoIds.filter((item) => item !== photoId) };
-      if (current.photoIds.length >= 12) return current;
+      if (current.photoIds.length >= 16) return current;
       return { ...current, photoIds: [...current.photoIds, photoId] };
     });
   };
@@ -450,26 +462,39 @@ export default function InvitationEditorPage() {
                 label="Album ảnh"
                 value={form.albumId}
                 options={[{ value: "", label: "Không dùng album" }, ...albums.map((item) => ({ value: item.id, label: item.name }))]}
-                onChange={(event) => setForm((current) => ({ ...current, albumId: event.target.value, photoIds: [] }))}
+                onChange={(event) => setForm((current) => ({ ...current, albumId: event.target.value, photoIds: [], content: { ...current.content, photoCrops: {} } }))}
               />
               {photos.length ? (
                 <>
                   <p className="text-sm text-mist">
                     {form.templateId === "golden-letter"
-                      ? "Chọn tối đa 12 ảnh. Ảnh đầu mở đầu bức thư, các ảnh sau nằm trong tuyển tập."
+                      ? "Chọn tối đa 16 ảnh. Ảnh đầu mở đầu bức thư, các ảnh sau nằm trong tuyển tập."
                       : form.templateId === "vintage-burgundy"
-                        ? "Chọn tối đa 12 ảnh. Ảnh đầu nổi trên phong bì Polaroid, các ảnh sau nằm trong album."
-                        : "Chọn tối đa 12 ảnh. Ảnh đầu là ảnh bìa, ảnh thứ hai là ảnh cặp đôi, các ảnh sau xếp bên dưới lịch."}
+                        ? "Chọn tối đa 16 ảnh. Ảnh đầu nổi trên phong bì Polaroid, các ảnh sau nằm trong album."
+                        : "Chọn tối đa 16 ảnh. Ảnh đầu là ảnh bìa, ảnh thứ hai là ảnh cặp đôi, các ảnh sau xếp bên dưới lịch."}
                   </p>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {photos.map((photo) => {
                       const order = form.photoIds.indexOf(photo.id);
+                      const crop = form.content.photoCrops[photo.id];
                       return (
-                        <button key={photo.id} type="button" onClick={() => togglePhoto(photo.id)} className={`relative aspect-[3/4] overflow-hidden rounded-xl border ${order >= 0 ? "border-primary ring-2 ring-primary/30" : "border-line"}`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photoSrc(photo, 400)} alt={photo.name} className="h-full w-full object-cover" />
-                          {order >= 0 ? <span className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{order + 1}</span> : null}
-                        </button>
+                        <PhotoPickThumb
+                          key={photo.id}
+                          photo={photo}
+                          selected={order >= 0}
+                          order={order}
+                          crop={crop}
+                          onToggle={() => togglePhoto(photo.id)}
+                          onCrop={() => {
+                            const src = photoSrc(photo, 1600);
+                            if (!src) {
+                              toast("Không mở được ảnh này.", "error");
+                              return;
+                            }
+                            setCroppingId(photo.id);
+                          }}
+                          onClearCrop={() => setPhotoCrop(photo.id, null)}
+                        />
                       );
                     })}
                   </div>
@@ -526,6 +551,25 @@ export default function InvitationEditorPage() {
           <InvitationView key={split ? previewHouse : "all"} invitation={viewInvitation} studioName={currentStudio()?.name || ""} photos={chosen} shareUrl={viewShareUrl} showBrand={plan.id === "free"} preview />
         </InvitationPreviewModal>
       ) : null}
+      {croppingId
+        ? (() => {
+            const photo = photos.find((item) => item.id === croppingId);
+            const src = photo ? photoSrc(photo, 1600) : "";
+            if (!photo || !src) return null;
+            return (
+              <PhotoCropModal
+                src={src}
+                initial={form.content.photoCrops[photo.id]}
+                onCancel={() => setCroppingId("")}
+                onConfirm={(crop) => {
+                  setPhotoCrop(photo.id, crop);
+                  setCroppingId("");
+                  toast("Đã cắt ảnh. Nhớ Lưu nháp / Xuất bản.");
+                }}
+              />
+            );
+          })()
+        : null}
     </>
   );
 }

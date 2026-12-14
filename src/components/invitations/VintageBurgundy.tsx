@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { photoSrc } from "@/lib/media";
-import { emptyContent, giftQrSrc, hasGiftAccount, isBlankContent, type FamilySide, type InvitationContent } from "@/lib/invitation-content";
+import { emptyContent, giftQrSrc, hasGiftAccount, isBlankContent, type FamilySide, type InvitationContent, type PhotoCrop } from "@/lib/invitation-content";
+import { CroppedPhoto } from "./CroppedPhoto";
 import { canChiYear, solarToLunar } from "@/lib/lunar";
 import { VB_ASSETS } from "@/lib/vintage-burgundy-assets";
 import type { Invitation, Photo } from "@/lib/types";
@@ -83,12 +84,9 @@ function addMinutes(time: string, minutes: number): string {
   return minusMinutes(time, -minutes);
 }
 
-function Frame({ photo, className, alt }: { photo?: Photo; className: string; alt: string }) {
+function Frame({ photo, className, alt, crop }: { photo?: Photo; className: string; alt: string; crop?: PhotoCrop | null }) {
   if (!photo) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoSrc(photo, 1400)} alt={alt} className={`${className} w-full object-cover object-center`} />
-  );
+  return <CroppedPhoto src={photoSrc(photo, 1400)} alt={alt} crop={crop} className={`${className} w-full`} />;
 }
 
 function minusMinutes(time: string, minutes: number): string {
@@ -436,8 +434,9 @@ function Cover({
 
 function resolveContent(invitation: Invitation): InvitationContent {
   const raw = invitation.content;
-  if (raw && !isBlankContent(raw)) return raw;
-  return emptyContent();
+  if (!raw) return emptyContent();
+  if (!isBlankContent(raw)) return raw;
+  return { ...emptyContent(), photoCrops: raw.photoCrops || {} };
 }
 
 export function VintageBurgundy({
@@ -460,6 +459,7 @@ export function VintageBurgundy({
   const byId = useMemo(() => new Map(photos.map((photo) => [photo.id, photo])), [photos]);
   const photoOf = (id: string) => (id ? byId.get(id) : undefined);
 
+  const crops = content.photoCrops || {};
   const names = `${invitation.groomName} & ${invitation.brideName}`;
   const weddingDate = invitation.weddingDate || content.calendarHighlightDate || content.events[0]?.date || "";
   const dateText = weddingDate ? shortDate(weddingDate) : "";
@@ -473,7 +473,7 @@ export function VintageBurgundy({
         })
       : photos.slice(hero ? 1 : 0).map((photo) => ({ photo, caption: "" }));
   const albumSlides: AlbumSlide[] = galleryPhotos.length
-    ? galleryPhotos.map(({ photo, caption }) => ({ key: photo.id, src: photoSrc(photo, 1000), alt: caption || photo.name }))
+    ? galleryPhotos.map(({ photo, caption }) => ({ key: photo.id, src: photoSrc(photo, 1000), alt: caption || photo.name, crop: crops[photo.id] }))
     : preview
       ? VB_ASSETS.sampleAlbum.map((src, index) => ({ key: src, src, alt: `Ảnh cưới mẫu ${index + 1}` }))
       : [];
@@ -628,7 +628,7 @@ export function VintageBurgundy({
                 <div className="vb-envelope-float vb-envelope-float-photo absolute left-[30%] top-[15%] z-[2] w-[60%]">
                   <div className="vb-envelope-photo rotate-[6deg] bg-white p-[3%] pb-[4%]">
                     {hero ? (
-                      <Frame photo={hero} alt={names} className="aspect-[4/5]" />
+                      <Frame photo={hero} alt={names} crop={crops[hero.id]} className="aspect-[4/5]" />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={VB_ASSETS.samplePortrait} alt={names} className="aspect-[4/5] w-full object-cover object-top" />

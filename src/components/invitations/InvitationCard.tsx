@@ -1,6 +1,7 @@
 import { photoSrc } from "@/lib/media";
-import { splitParentNames } from "@/lib/invitation-content";
+import { splitParentNames, type PhotoCrop } from "@/lib/invitation-content";
 import type { Invitation, Photo } from "@/lib/types";
+import { CroppedPhoto } from "./CroppedPhoto";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
 import type { InvitationViewProps } from "./types";
@@ -89,14 +90,12 @@ function Month({ iso }: { iso: string }) {
   );
 }
 
-function Photo({ photo, className }: { photo: Photo; className: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoSrc(photo, 1600)} alt={photo.name} className={`${className} object-cover object-[center_20%]`} />
-  );
+function Photo({ photo, className, crop }: { photo: Photo; className: string; crop?: PhotoCrop | null }) {
+  return <CroppedPhoto src={photoSrc(photo, 1600)} alt={photo.name} crop={crop} className={className} />;
 }
 
 export function InvitationCard({ invitation, studioName, photos, shareUrl, showBrand, preview = false }: InvitationViewProps) {
+  const crops = invitation.content?.photoCrops || {};
   const hero = photos[0];
   const couple = photos[1];
   const rest = photos.slice(hero ? (couple ? 2 : 1) : 0);
@@ -111,7 +110,7 @@ export function InvitationCard({ invitation, studioName, photos, shareUrl, showB
 
       <section className="px-4 pt-5">
         <div className="relative h-[72svh] min-h-[460px] overflow-hidden bg-[#EFE6DA]">
-          {hero ? <Photo photo={hero} className="invite-hero-photo absolute inset-0 h-full w-full" /> : null}
+          {hero ? <Photo photo={hero} crop={crops[hero.id]} className="invite-hero-photo absolute inset-0 h-full w-full" /> : null}
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {PETALS.map((petal) => (
               <span
@@ -153,7 +152,7 @@ export function InvitationCard({ invitation, studioName, photos, shareUrl, showB
 
       {couple ? (
         <Reveal className="px-4">
-          <Photo photo={couple} className="aspect-[4/5] w-full" />
+          <Photo photo={couple} crop={crops[couple.id]} className="aspect-[4/5] w-full" />
           <p className="py-8 text-center font-playfair text-3xl italic">{namesOf(invitation)}</p>
         </Reveal>
       ) : null}
@@ -172,7 +171,7 @@ export function InvitationCard({ invitation, studioName, photos, shareUrl, showB
         <section className="grid grid-cols-2 gap-2 px-4">
           {rest.map((photo, index) => (
             <Reveal key={photo.id} delay={index % 2 === 0 ? 0 : 120}>
-              <Photo photo={photo} className="aspect-[3/4] w-full" />
+              <Photo photo={photo} crop={crops[photo.id]} className="aspect-[3/4] w-full" />
             </Reveal>
           ))}
         </section>

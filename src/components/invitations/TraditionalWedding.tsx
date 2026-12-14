@@ -1,7 +1,7 @@
 import { photoSrc } from "@/lib/media";
-import { countdownClock, emptyContent, eventTypeLabel } from "@/lib/invitation-content";
-import type { WeddingPlace } from "@/lib/invitation-content";
+import { countdownClock, emptyContent, eventTypeLabel, type PhotoCrop, type WeddingPlace } from "@/lib/invitation-content";
 import type { Photo } from "@/lib/types";
+import { CroppedPhoto } from "./CroppedPhoto";
 import { Countdown } from "./Countdown";
 import { MusicButton } from "./MusicButton";
 import type { InvitationViewProps } from "./types";
@@ -17,12 +17,9 @@ function longDate(iso: string): string {
   return new Date(year, month - 1, day).toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-function Frame({ photo, className, alt }: { photo?: Photo; className: string; alt: string }) {
+function Frame({ photo, className, alt, crop }: { photo?: Photo; className: string; alt: string; crop?: PhotoCrop | null }) {
   if (!photo) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoSrc(photo, 1400)} alt={alt} className={`${className} w-full object-cover object-center`} />
-  );
+  return <CroppedPhoto src={photoSrc(photo, 1400)} alt={alt} crop={crop} className={`${className} w-full`} />;
 }
 
 function HeartDay({ day }: { day: number }) {
@@ -87,6 +84,7 @@ function Family({ title, father, mother, address, hometown }: { title: string; f
 
 export function TraditionalWedding({ invitation, studioName, photos, shareUrl, showBrand, preview = false }: InvitationViewProps) {
   const content = invitation.content || emptyContent();
+  const crops = content.photoCrops || {};
   const byId = new Map(photos.map((photo) => [photo.id, photo]));
   const photoOf = (id: string) => (id ? byId.get(id) : undefined);
   const cover = photoOf(content.coverImageId);
@@ -132,7 +130,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
       </header>
 
       <section className="relative">
-        {cover ? <Frame photo={cover} alt={names} className="aspect-[4/5]" /> : <div className="aspect-[4/5]" style={{ background: "#EFE4D6" }} />}
+        {cover ? <Frame photo={cover} alt={names} crop={crops[cover.id]} className="aspect-[4/5]" /> : <div className="aspect-[4/5]" style={{ background: "#EFE4D6" }} />}
         <div className="absolute inset-x-0 bottom-[9%] px-6 text-center text-white" style={{ textShadow: "0 1px 10px rgba(40, 16, 16, 0.45)" }}>
           {content.invitationTitle ? <p className="font-cormorant text-sm uppercase tracking-[0.32em] text-white/90">{content.invitationTitle}</p> : null}
           <h1 className="mt-1 break-words font-script text-5xl leading-none sm:text-6xl">{names}</h1>
@@ -161,7 +159,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
 
       {couple ? (
         <section>
-          <Frame photo={couple} alt={coupleShot?.caption || names} className="aspect-[4/5]" />
+          <Frame photo={couple} alt={coupleShot?.caption || names} crop={crops[couple.id]} className="aspect-[4/5]" />
           {coupleShot?.caption ? <p className="px-8 py-3 text-center font-cormorant text-lg">{coupleShot.caption}</p> : null}
         </section>
       ) : null}
@@ -187,12 +185,12 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
 
       {groomPhoto ? (
         <section>
-          <Frame photo={groomPhoto} alt="Nhà trai" className="aspect-[4/5]" />
+          <Frame photo={groomPhoto} alt="Nhà trai" crop={crops[groomPhoto.id]} className="aspect-[4/5]" />
         </section>
       ) : null}
       {bridePhoto ? (
         <section>
-          <Frame photo={bridePhoto} alt="Nhà gái" className="aspect-[4/5]" />
+          <Frame photo={bridePhoto} alt="Nhà gái" crop={crops[bridePhoto.id]} className="aspect-[4/5]" />
         </section>
       ) : null}
 
@@ -202,7 +200,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
             const image = photoOf(event.imageId);
             return (
               <article key={event.id} className="pb-8 text-center last:pb-0">
-                {image ? <Frame photo={image} alt={event.name || event.venueName} className="mb-5 aspect-[4/3]" /> : null}
+                {image ? <Frame photo={image} alt={event.name || event.venueName} crop={crops[image.id]} className="mb-5 aspect-[4/3]" /> : null}
                 <div className="px-8">
                   <p className="font-cormorant text-sm uppercase tracking-[0.28em]" style={{ color: WINE }}>
                     {eventTypeLabel(event.type)}
@@ -238,7 +236,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
             if (!photo) return null;
             return (
               <figure key={item.photoId}>
-                <Frame photo={photo} alt={item.caption || names} className="aspect-[3/4]" />
+                <Frame photo={photo} alt={item.caption || names} crop={crops[photo.id]} className="aspect-[3/4]" />
                 {item.caption ? <figcaption className="px-1 py-2 text-center font-cormorant text-base leading-5">{item.caption}</figcaption> : null}
               </figure>
             );
@@ -254,7 +252,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
             return (
               <article key={stop.id} className="text-center text-white" style={{ background: WINE }}>
                 <div className="relative">
-                  {image ? <Frame photo={image} alt={stop.name || "Địa điểm"} className="aspect-[16/10]" /> : <div className="h-16" />}
+                  {image ? <Frame photo={image} alt={stop.name || "Địa điểm"} crop={crops[image.id]} className="aspect-[16/10]" /> : <div className="h-16" />}
                   {linked ? (
                     <a href={stop.mapUrl} target="_blank" rel="noreferrer" className="absolute left-1/2 top-1/2 grid h-[4.5rem] w-[4.5rem] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-center font-cormorant text-[13px] leading-4" style={{ color: WINE }}>
                       Chỉ đường
@@ -295,7 +293,7 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
             Thank you
           </p>
           <p className="mx-auto mt-3 max-w-[280px] whitespace-pre-line font-cormorant text-[17px] leading-7">{content.closingMessage}</p>
-          {thankYouPhoto ? <Frame photo={thankYouPhoto} alt={names} className="mx-auto mt-6 aspect-[4/5] max-w-[240px]" /> : null}
+          {thankYouPhoto ? <Frame photo={thankYouPhoto} alt={names} crop={crops[thankYouPhoto.id]} className="mx-auto mt-6 aspect-[4/5] max-w-[240px]" /> : null}
           <p className="mt-4 font-script text-4xl" style={{ color: WINE }}>
             {names}
           </p>

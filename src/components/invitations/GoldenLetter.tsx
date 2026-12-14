@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { photoSrc } from "@/lib/media";
-import { splitParentNames } from "@/lib/invitation-content";
+import { splitParentNames, type PhotoCrop } from "@/lib/invitation-content";
 import type { Photo } from "@/lib/types";
+import { CroppedPhoto } from "./CroppedPhoto";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
 import type { InvitationViewProps } from "./types";
@@ -82,11 +83,10 @@ function Rule() {
   );
 }
 
-function FramePhoto({ photo, className, onOpen }: { photo: Photo; className: string; onOpen: () => void }) {
+function FramePhoto({ photo, className, onOpen, crop }: { photo: Photo; className: string; onOpen: () => void; crop?: PhotoCrop | null }) {
   return (
     <button type="button" onClick={onOpen} className="group block w-full text-left" aria-label={`Xem ảnh ${photo.name}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={photoSrc(photo, 1600)} alt={photo.name} className={`${className} object-cover object-[center_20%] transition duration-700 group-hover:scale-[1.02]`} />
+      <CroppedPhoto src={photoSrc(photo, 1600)} alt={photo.name} crop={crop} className={`${className} transition duration-700 group-hover:scale-[1.02]`} />
     </button>
   );
 }
@@ -239,6 +239,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: Photo[]; index:
 }
 
 export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBrand, preview = false, catalogPreview = false }: InvitationViewProps) {
+  const crops = invitation.content?.photoCrops || {};
   const [phase, setPhase] = useState<"sealed" | "opening" | "open">(catalogPreview ? "open" : "sealed");
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const letterRef = useRef<HTMLElement>(null);
@@ -294,7 +295,7 @@ export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBra
             {hero ? (
               <div className="overflow-hidden border border-[#B99A62]/35 bg-[#EFE4D2] p-2">
                 <div className="overflow-hidden">
-                  <FramePhoto photo={hero} onOpen={() => setPhotoIndex(0)} className="invite-hero-photo aspect-[3/4] w-full sm:aspect-[4/5]" />
+                  <FramePhoto photo={hero} crop={crops[hero.id]} onOpen={() => setPhotoIndex(0)} className="invite-hero-photo aspect-[3/4] w-full sm:aspect-[4/5]" />
                 </div>
               </div>
             ) : (
@@ -356,7 +357,7 @@ export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBra
               {gallery.map((photo, index) => (
                 <Reveal key={photo.id} delay={index % 2 === 0 ? 0 : 90} className={index === 0 && gallery.length > 2 ? "col-span-2" : ""}>
                   <div className="overflow-hidden bg-[#E8CFC7]/40">
-                    <FramePhoto photo={photo} onOpen={() => setPhotoIndex(index + 1)} className={index === 0 && gallery.length > 2 ? "aspect-[4/5] w-full sm:aspect-[16/10]" : "aspect-[3/4] w-full"} />
+                    <FramePhoto photo={photo} crop={crops[photo.id]} onOpen={() => setPhotoIndex(index + 1)} className={index === 0 && gallery.length > 2 ? "aspect-[4/5] w-full sm:aspect-[16/10]" : "aspect-[3/4] w-full"} />
                   </div>
                 </Reveal>
               ))}

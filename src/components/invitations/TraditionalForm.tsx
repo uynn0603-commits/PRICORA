@@ -7,6 +7,9 @@ import { Icon } from "@/components/ui/Icon";
 import { photoSrc } from "@/lib/media";
 import { StudioHouseFields } from "./HouseFillCard";
 import { MusicUploadField } from "./MusicUploadField";
+import { CroppedPhoto } from "./CroppedPhoto";
+import { PhotoCropModal } from "./PhotoCropModal";
+import { PhotoPickThumb } from "./PhotoPickThumb";
 import { ShareImageField } from "./ShareImageField";
 import {
   applyTraditionalMirror,
@@ -23,9 +26,11 @@ import {
   type InvitationContent,
   type InvitationDraft,
   type InvitationPhoto,
+  type PhotoCrop,
   type WeddingEvent,
 } from "@/lib/invitation-content";
 import { FILL_EVENT_TYPES } from "@/lib/invitation-fill";
+import { toast } from "@/lib/overlay";
 import type { Album, Photo } from "@/lib/types";
 import { ui } from "@/lib/ui";
 
@@ -75,6 +80,7 @@ function clearImages(content: InvitationContent): InvitationContent {
     events: content.events.map((event) => ({ ...event, imageId: "" })),
     places: content.places.map((place) => ({ ...place, imageId: "" })),
     photos: [],
+    photoCrops: {},
   };
 }
 
@@ -89,6 +95,7 @@ function GuestMark({ on, children }: { on?: boolean; children: ReactNode }) {
 
 export function TraditionalForm({ draft, albums, photos, errors, onChange, marks }: { draft: InvitationDraft; albums: Album[]; photos: Photo[]; errors: Record<string, string>; onChange: (next: InvitationDraft | ((current: InvitationDraft) => InvitationDraft)) => void; marks?: Set<string> }) {
   const [open, setOpen] = useState<Record<string, boolean>>({ general: true, houses: true });
+  const [croppingId, setCroppingId] = useState("");
   const content = draft.content;
 
   useEffect(() => {
@@ -125,6 +132,13 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
   const setEvent = (index: number, partial: Partial<WeddingEvent>) => {
     const events = content.events.map((event, eventIndex) => (eventIndex === index ? { ...event, ...partial } : event));
     setContent({ ...content, events });
+  };
+
+  const setPhotoCrop = (photoId: string, crop: PhotoCrop | null) => {
+    const photoCrops = { ...content.photoCrops };
+    if (crop) photoCrops[photoId] = crop;
+    else delete photoCrops[photoId];
+    setContent({ ...content, photoCrops });
   };
 
   const setPhoto = (index: number, partial: Partial<InvitationPhoto>) => {
@@ -306,8 +320,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                               setContent({ ...content, photos: moveItem(content.photos, from, index - from) });
                             }}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={photoSrc(photo, 400)} alt={item.caption || photo.name} className="h-20 w-16 shrink-0 rounded-lg object-cover object-[center_20%]" />
+                            <CroppedPhoto src={photoSrc(photo, 400)} alt={item.caption || photo.name} crop={content.photoCrops[item.photoId]} className="h-20 w-16 shrink-0 rounded-lg" />
                             <div className="min-w-0 flex-1 space-y-2">
                               <input className={ui.input} value={item.caption} placeholder="Chú thích" onChange={(event) => setPhoto(index, { caption: event.target.value })} />
                               <div className="flex flex-wrap items-center gap-2">
@@ -342,10 +355,12 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                       {photos.map((photo) => {
                         const selected = content.photos.some((item) => item.photoId === photo.id);
                         return (
-                          <button
+                          <PhotoPickThumb
                             key={photo.id}
-                            type="button"
-                            onClick={() => {
+                            photo={photo}
+                            selected={selected}
+                            crop={content.photoCrops[photo.id]}
+                            onToggle={() => {
                               if (selected) {
                                 setContent({ ...content, photos: content.photos.filter((item) => item.photoId !== photo.id) });
                                 return;
@@ -353,12 +368,12 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                               if (content.photos.length >= LIMITS.photos) return;
                               setContent({ ...content, photos: [...content.photos, { photoId: photo.id, caption: "", kind: "gallery", visible: true }] });
                             }}
-                            className={`relative aspect-[3/4] overflow-hidden rounded-lg border ${selected ? "border-[#8C1D2C] ring-2 ring-[#8C1D2C]/30" : "border-line"}`}
-                            aria-pressed={selected}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={photoSrc(photo, 400)} alt={photo.name} className="h-full w-full object-cover object-[center_20%]" />
-                          </button>
+                            onCrop={() => {
+                              if (!photoSrc(photo, 1600)) return;
+                              setCroppingId(photo.id);
+                            }}
+                            onClearCrop={() => setPhotoCrop(photo.id, null)}
+                          />
                         );
                       })}
                     </div>
@@ -437,6 +452,25 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
           </section>
         );
       })}
+      {croppingId
+        ? (() => {
+            const photo = photos.find((item) => item.id === croppingId);
+            const src = photo ? photoSrc(photo, 1600) : "";
+            if (!photo || !src) return null;
+            return (
+              <PhotoCropModal
+                src={src}
+                initial={content.photoCrops[photo.id]}
+                onCancel={() => setCroppingId("")}
+                onConfirm={(crop) => {
+                  setPhotoCrop(photo.id, crop);
+                  setCroppingId("");
+                  toast("Đã cắt ảnh. Nhớ Lưu nháp / Xuất bản.");
+                }}
+              />
+            );
+          })()
+        : null}
     </div>
   );
 }

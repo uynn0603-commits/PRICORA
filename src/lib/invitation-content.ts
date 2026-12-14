@@ -84,6 +84,23 @@ export interface InvitationPhoto {
   visible: boolean;
 }
 
+export const CROP_ASPECTS = [
+  { id: "portrait", label: "Dọc", ratio: 2 / 3 },
+  { id: "square", label: "Vuông", ratio: 1 },
+  { id: "landscape", label: "Ngang", ratio: 3 / 2 },
+] as const;
+
+export type CropAspect = (typeof CROP_ASPECTS)[number]["id"];
+
+/** Crop window as fractions of the source image (0–1). */
+export interface PhotoCrop {
+  aspect: CropAspect;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface WeddingPlace {
   id: string;
   name: string;
@@ -113,6 +130,8 @@ export interface InvitationContent {
   calendarHighlightDate: string;
   places: WeddingPlace[];
   houseMode: HouseMode;
+  /** Display crop per album photo id. Original files stay untouched. */
+  photoCrops: Record<string, PhotoCrop>;
   /** Set only on the per-house view built by invitationForHouse; never stored. */
   viewHouse?: House;
 }
@@ -214,6 +233,46 @@ export function shareImageSrc(key: string): string {
   return key ? `/api/media/file/${key}` : "";
 }
 
+const CROP_ASPECT_IDS = new Set<string>(CROP_ASPECTS.map((item) => item.id));
+
+function unit(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+}
+
+export function parsePhotoCrop(value: unknown): PhotoCrop | null {
+  const row = record(value);
+  const aspect = clip(row.aspect, 16);
+  if (!CROP_ASPECT_IDS.has(aspect)) return null;
+  const x = unit(row.x);
+  const y = unit(row.y);
+  const w = unit(row.w);
+  const h = unit(row.h);
+  if (w < 0.04 || h < 0.04 || x + w > 1.02 || y + h > 1.02) return null;
+  return { aspect: aspect as CropAspect, x, y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) };
+}
+
+function parsePhotoCrops(value: unknown): Record<string, PhotoCrop> {
+  const row = record(value);
+  const out: Record<string, PhotoCrop> = {};
+  for (const [id, crop] of Object.entries(row)) {
+    const key = clip(id, 80);
+    const parsed = parsePhotoCrop(crop);
+    if (key && parsed) out[key] = parsed;
+  }
+  return out;
+}
+
+/** CSS for an absolutely positioned img that shows only the stored crop window. */
+export function photoCropImgStyle(crop: PhotoCrop): { width: string; height: string; left: string; top: string } {
+  return {
+    width: `${100 / Math.max(crop.w, 0.04)}%`,
+    height: `${100 / Math.max(crop.h, 0.04)}%`,
+    left: `${(-crop.x / Math.max(crop.w, 0.04)) * 100}%`,
+    top: `${(-crop.y / Math.max(crop.h, 0.04)) * 100}%`,
+  };
+}
+
 export function emptyContent(): InvitationContent {
   return {
     invitationTitle: "",
@@ -234,6 +293,7 @@ export function emptyContent(): InvitationContent {
     calendarHighlightDate: "",
     places: [],
     houseMode: "combined",
+    photoCrops: {},
   };
 }
 
@@ -328,6 +388,7 @@ export function normalizeContent(value: unknown, dropEmpty = false): InvitationC
     calendarHighlightDate: DATE_RE.test(highlight) ? highlight : "",
     places,
     houseMode: row.houseMode === "split" ? "split" : "combined",
+    photoCrops: parsePhotoCrops(row.photoCrops),
   };
 }
 

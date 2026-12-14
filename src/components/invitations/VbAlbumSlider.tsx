@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 
+import { CroppedPhoto } from "./CroppedPhoto";
+import type { PhotoCrop } from "@/lib/invitation-content";
+
 export interface AlbumSlide {
   key: string;
   src: string;
   alt: string;
+  crop?: PhotoCrop | null;
 }
 
 const AUTOPLAY_MS = 3800;
@@ -100,8 +104,7 @@ export function VbAlbumSlider({ slides }: { slides: AlbumSlide[] }) {
               className="vb-album-slide absolute left-1/2 top-[4%] h-[92%] w-[52%] -ml-[26%] overflow-hidden rounded-2xl bg-white shadow-[0_6px_14px_rgb(77_20_23/0.08)]"
               style={slideStyle(offset)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={slide.src} alt={slide.alt} draggable={false} className="h-full w-full object-cover" loading={Math.abs(offset) <= 1 ? "eager" : "lazy"} />
+              <CroppedPhoto src={slide.src} alt={slide.alt} crop={slide.crop} draggable={false} className="h-full w-full" loading={Math.abs(offset) <= 1 ? "eager" : "lazy"} />
             </button>
           );
         })}
@@ -253,8 +256,7 @@ function AlbumLightbox({
                 thumbIndex === index ? "border-[#7a2a30] opacity-100" : "border-transparent opacity-60 hover:opacity-90"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.src} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <CroppedPhoto src={item.src} alt="" crop={item.crop} className="h-full w-full" loading="lazy" />
             </button>
           ))}
         </div>
