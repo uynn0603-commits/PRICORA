@@ -113,6 +113,8 @@ export interface InvitationContent {
   calendarHighlightDate: string;
   places: WeddingPlace[];
   houseMode: HouseMode;
+  /** Set only on the per-house view built by invitationForHouse; never stored. */
+  viewHouse?: House;
 }
 
 export type HouseMode = "combined" | "split";
@@ -466,7 +468,11 @@ export type GroupId = "general" | "houses" | "events" | "letter" | "photos" | "c
 export type GroupFill = "empty" | "partial" | "ready";
 
 const HOUSE_EVENT_TYPES = new Set(["ceremony", "vu-quy", "groom-party", "bride-party"]);
-const OWN_EVENT_TYPES: Record<House, string[]> = { groom: ["ceremony", "groom-party"], bride: ["vu-quy", "bride-party"] };
+const SHARED_RITE_TYPES = ["ceremony", "vu-quy"];
+const OWN_EVENT_TYPES: Record<House, string[]> = {
+  groom: [...SHARED_RITE_TYPES, "groom-party"],
+  bride: [...SHARED_RITE_TYPES, "bride-party"],
+};
 
 export function houseFromParam(value: unknown): House | null {
   return HOUSES.find((item) => item.param === value)?.id || null;
@@ -501,6 +507,7 @@ export function invitationForHouse<T extends HouseView>(invitation: T, house: Ho
       events,
       places: content.places.filter((place) => !place.eventId || kept.has(place.eventId)),
       calendarHighlightDate: dated?.date || content.calendarHighlightDate,
+      viewHouse: house,
     },
   };
 }

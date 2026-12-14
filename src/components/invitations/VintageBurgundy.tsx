@@ -179,35 +179,25 @@ function SideTabs({
 type ScheduleItem = { time: string; label: string; icon?: string };
 type Schedule = { key: string; side: string; when: string; items: ScheduleItem[] };
 
-/** Ăn cỗ: đón khách = giờ tiệc − 30; ghi ngày cạnh khai tiệc nếu khác ngày lễ. */
+/** Ăn cỗ: đón khách −30 → khai tiệc → vui chơi (+60) → kết thúc (+120). Ghi ngày nếu khác ngày lễ. */
 function buildFeastSchedule(partyTime: string, partyDate = "", riteDate = ""): ScheduleItem[] {
   const dayNote = partyDate && riteDate && partyDate !== riteDate ? ` (${dayMonth(partyDate)})` : "";
   return [
     { time: minusMinutes(partyTime, 30), label: "Đón khách" },
-    { time: partyTime, label: `Khai tiệc${dayNote}`, icon: VB_ASSETS.timeline.camera },
-    { time: addMinutes(partyTime, 30), label: "Nghi thức cưới", icon: VB_ASSETS.timeline.cake },
-    { time: addMinutes(partyTime, 60), label: "Cắt bánh & nâng ly", icon: VB_ASSETS.timeline.cook },
-    { time: addMinutes(partyTime, 150), label: "Kết thúc tiệc" },
+    { time: partyTime, label: `Khai tiệc cưới${dayNote}`, icon: VB_ASSETS.timeline.camera },
+    { time: addMinutes(partyTime, 60), label: "Vui chơi ca nhạc", icon: VB_ASSETS.timeline.cake },
+    { time: addMinutes(partyTime, 120), label: "Kết thúc tiệc cưới", icon: VB_ASSETS.timeline.cook },
   ].filter((item) => item.time);
 }
 
-/** Nhà trai — tab lễ thành hôn. */
-function buildGroomCeremonySchedule(ceremonyTime: string): ScheduleItem[] {
-  return [
-    { time: ceremonyTime, label: "Lễ thành hôn", icon: VB_ASSETS.timeline.cake },
-    { time: addMinutes(ceremonyTime, 60), label: "Kết thúc" },
-  ].filter((item) => item.time);
-}
-
-/** Nhà gái — sau lễ vu quy: đưa dâu → lễ thành hôn → kết thúc. */
-function buildBrideCeremonySchedule(vuQuyTime: string, thanhHonTime = ""): ScheduleItem[] {
-  const wedding = thanhHonTime && thanhHonTime !== vuQuyTime ? thanhHonTime : addMinutes(vuQuyTime, 60);
-  return [
-    { time: vuQuyTime, label: "Lễ vu quy", icon: VB_ASSETS.timeline.cake },
-    { time: addMinutes(vuQuyTime, 30), label: "Đưa dâu", icon: VB_ASSETS.timeline.camera },
-    { time: wedding, label: "Lễ thành hôn", icon: VB_ASSETS.timeline.cook },
-    { time: addMinutes(wedding, 30), label: "Kết thúc" },
-  ].filter((item) => item.time);
+/** Hai nhà: vu quy → thành hôn → kết thúc chương trình. */
+function buildCeremonySchedule(ceremonyTime: string, vuQuyTime = ""): ScheduleItem[] {
+  const wedding = ceremonyTime || (vuQuyTime ? addMinutes(vuQuyTime, 60) : "");
+  const items: ScheduleItem[] = [];
+  if (vuQuyTime) items.push({ time: vuQuyTime, label: "Lễ vu quy", icon: VB_ASSETS.timeline.camera });
+  if (wedding) items.push({ time: wedding, label: "Lễ thành hôn", icon: VB_ASSETS.timeline.cake });
+  if (wedding) items.push({ time: addMinutes(wedding, 30), label: "Kết thúc chương trình" });
+  return items.filter((item) => item.time);
 }
 
 function ScheduleCard({ schedules }: { schedules: Schedule[] }) {
@@ -408,9 +398,9 @@ function Cover({
           <CoverSpray />
           <CoverSpray mirrored />
 
-          <div className="relative z-10 flex h-full flex-col items-center justify-between px-[10%] pb-5 pt-6 text-center @xl:justify-center @xl:px-[24%] @xl:py-8">
+          <div className="relative z-10 flex h-full flex-col items-center justify-between px-[10%] pb-9 pt-6 text-center @xl:justify-center @xl:px-[24%] @xl:py-8">
             <span
-              className="vb-cover-badge grid h-[clamp(2.35rem,9cqw,2.85rem)] w-[clamp(2.35rem,9cqw,2.85rem)] shrink-0 place-items-center rounded-full bg-[var(--vb-burgundy)] text-[var(--vb-ivory-light)]"
+              className="vb-cover-badge grid h-[calc(clamp(2.35rem,9cqw,2.85rem)+2px)] w-[calc(clamp(2.35rem,9cqw,2.85rem)+2px)] shrink-0 place-items-center rounded-full bg-[var(--vb-burgundy)] text-[var(--vb-ivory-light)]"
               aria-hidden="true"
             >
               <svg viewBox="4 5 16 16" className="h-[46%] w-[46%]" fill="currentColor">
@@ -472,7 +462,8 @@ export function VintageBurgundy({
 
   const names = `${invitation.groomName} & ${invitation.brideName}`;
   const weddingDate = invitation.weddingDate || content.calendarHighlightDate || content.events[0]?.date || "";
-  const dateLabel = weddingDate ? shortDate(weddingDate) : "";
+  const dateText = weddingDate ? shortDate(weddingDate) : "";
+  const dateLabel = dateText ? dateText.charAt(0).toUpperCase() + dateText.slice(1) : "";
   const hero = photoOf(content.coverImageId) || photos[0];
   const galleryPhotos =
     content.photos.length && !isBlankContent(content)
@@ -492,7 +483,7 @@ export function VintageBurgundy({
   const events = content.events.filter((event) => event.name || event.venueName || event.date || event.venueAddress);
   const ceremonyEvent = content.events.find((event) => event.type === "ceremony");
   const vuQuyEvent = content.events.find((event) => event.type === "vu-quy");
-  const brideHouseRite = content.houseMode === "split" && !ceremonyEvent && Boolean(vuQuyEvent);
+  const brideHouseRite = content.houseMode === "split" && Boolean(vuQuyEvent) && (content.viewHouse === "bride" || !ceremonyEvent);
   const riteEvent = brideHouseRite ? vuQuyEvent : ceremonyEvent || events[0];
   const riteVenue = riteEvent?.venueName || invitation.venue || "Tư gia";
   const riteTime = riteEvent?.startTime || (brideHouseRite ? "" : invitation.weddingTime || events[0]?.startTime || "");
@@ -523,8 +514,14 @@ export function VintageBurgundy({
     };
   };
   const hasPlace = (event: (typeof events)[number]) => Boolean(event.venueName || event.venueAddress || event.mapUrl);
-  const groomPlace = events.find((event) => event.type === "groom-party" && hasPlace(event)) || events.find((event) => event.type === "ceremony" && hasPlace(event));
-  const bridePlace = events.find((event) => event.type === "bride-party" && hasPlace(event)) || events.find((event) => event.type === "vu-quy" && hasPlace(event));
+  const hasGroomParty = events.some((event) => event.type === "groom-party");
+  const hasBrideParty = events.some((event) => event.type === "bride-party");
+  const groomPlace =
+    events.find((event) => event.type === "groom-party" && hasPlace(event)) ||
+    (!hasBrideParty ? events.find((event) => event.type === "ceremony" && hasPlace(event)) : undefined);
+  const bridePlace =
+    events.find((event) => event.type === "bride-party" && hasPlace(event)) ||
+    (!hasGroomParty ? events.find((event) => event.type === "vu-quy" && hasPlace(event)) : undefined);
   const sideVenues = [
     ...(groomPlace ? [toVenue(groomPlace, "Nhà trai")] : []),
     ...(bridePlace ? [toVenue(bridePlace, "Nhà gái")] : []),
@@ -536,29 +533,31 @@ export function VintageBurgundy({
   const venues = sideVenues.length ? sideVenues : fallbackVenue ? [fallbackVenue] : [];
   const eventWhen = (event: (typeof events)[number]) =>
     event.date ? [dateParts(event.date)?.weekday, shortDate(event.date)].filter(Boolean).join(" · ") : "";
-  const scheduleLabel: Record<string, string> = {
-    ceremony: "Lễ thành hôn",
-    "groom-party": "Ăn cỗ nhà trai",
-    "vu-quy": "Lễ vu quy",
-    "bride-party": "Ăn cỗ nhà gái",
-  };
-  const riteDateOf = (type: "ceremony" | "vu-quy") => events.find((event) => event.type === type && event.date)?.date || invitation.weddingDate || "";
-  const thanhHonTime = events.find((event) => event.type === "ceremony" && event.startTime)?.startTime || "";
-  const scheduleItemsFor = (type: string, time: string, date: string): ScheduleItem[] => {
-    if (type === "groom-party") return buildFeastSchedule(time, date, riteDateOf("ceremony"));
-    if (type === "bride-party") return buildFeastSchedule(time, date, riteDateOf("vu-quy"));
-    if (type === "ceremony") return buildGroomCeremonySchedule(time);
-    if (type === "vu-quy") return buildBrideCeremonySchedule(time, thanhHonTime);
-    return buildFeastSchedule(time, date, invitation.weddingDate || "");
-  };
-  const sideSchedules: Schedule[] = events
-    .filter((event) => event.startTime && scheduleLabel[event.type])
-    .map((event) => ({
-      key: event.id,
-      side: scheduleLabel[event.type],
-      when: eventWhen(event),
-      items: scheduleItemsFor(event.type, event.startTime, event.date),
-    }));
+  const feastEvents = [
+    ...events.filter((event) => event.type === "groom-party" && event.startTime),
+    ...events.filter((event) => event.type === "bride-party" && event.startTime),
+  ];
+  const timedCeremony = events.find((event) => event.type === "ceremony" && event.startTime);
+  const timedVuQuy = events.find((event) => event.type === "vu-quy" && event.startTime);
+  const scheduleRiteDate = timedCeremony?.date || timedVuQuy?.date || invitation.weddingDate || "";
+  const sideSchedules: Schedule[] = [];
+  for (const feastEvent of feastEvents) {
+    sideSchedules.push({
+      key: feastEvent.id,
+      side: feastEvent.type === "bride-party" ? "Ăn cỗ nhà gái" : "Ăn cỗ nhà trai",
+      when: eventWhen(feastEvent),
+      items: buildFeastSchedule(feastEvent.startTime, feastEvent.date, scheduleRiteDate),
+    });
+  }
+  if (timedCeremony || timedVuQuy) {
+    const rite = timedCeremony || timedVuQuy!;
+    sideSchedules.push({
+      key: `rite-${rite.id}`,
+      side: "Lễ thành hôn",
+      when: eventWhen(rite),
+      items: buildCeremonySchedule(timedCeremony?.startTime || "", timedVuQuy?.startTime || ""),
+    });
+  }
   const schedules: Schedule[] = sideSchedules.length
     ? sideSchedules
     : partyTime

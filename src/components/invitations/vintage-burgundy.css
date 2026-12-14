@@ -253,8 +253,8 @@
 
 .vb-theme .vb-music-btn {
   display: grid;
-  height: 2.65rem;
-  width: 2.65rem;
+  height: calc(2.65rem + 2px);
+  width: calc(2.65rem + 2px);
   flex-shrink: 0;
   place-items: center;
   overflow: visible;
@@ -608,7 +608,7 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.03);
+    transform: scale(1.12);
   }
 }
 

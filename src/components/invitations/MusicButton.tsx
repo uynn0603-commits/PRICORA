@@ -16,7 +16,7 @@ function EqualizerIcon() {
 
 function NoteIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="vb-music-note h-[1.05rem] w-[1.05rem]" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="vb-music-note h-[calc(1.05rem+2px)] w-[calc(1.05rem+2px)]" fill="currentColor" aria-hidden="true">
       <ellipse cx="8.2" cy="17.15" rx="3.4" ry="2.55" transform="rotate(-18 8.2 17.15)" />
       <path d="M11.15 16.6V5.05c0-.28.2-.5.47-.55 2.4-.4 6.2.7 7.35 3.85.18.48-.35.88-.78.7-1.85-.75-4.2-1.35-5.04-1.4V16.6c0 .22-.2.4-.45.4h-.1c-.5 0-1.45-.18-1.45-.4Z" />
       <path d="M11.6 4.7c.4 2.55 3.35 4.2 7.05 4.2.52 0 .8-.55.45-.92C16.7 5.55 13.7 3.95 11.85 3.75c-.32-.04-.5.28-.25.95Z" />
