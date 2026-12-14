@@ -59,7 +59,7 @@ export default function InvitationsPage() {
                     <h2 className="truncate font-playfair text-2xl">{title}</h2>
                     <p className="mt-1 text-sm text-mist">
                       {item.weddingDate ? formatDate(item.weddingDate) : "Chưa có ngày"}
-                      {item.content.houseMode === "split" ? " · Tách 2 thiệp" : ""}
+                      {item.content?.houseMode === "split" ? " · Tách 2 thiệp" : ""}
                     </p>
                   </div>
                   <span className="flex shrink-0 flex-col items-end gap-1">
@@ -89,7 +89,7 @@ export default function InvitationsPage() {
                     </button>
                   ) : null}
                   {item.status === "published"
-                    ? (item.content.houseMode === "split" ? HOUSES : [null]).map((house) => (
+                    ? (item.content?.houseMode === "split" ? HOUSES : [null]).map((house) => (
                         <button
                           key={house?.id || "all"}
                           type="button"

@@ -208,8 +208,21 @@ invitationRoutes.get("/invitation-templates", requireStudio, async (c) => {
 
 invitationRoutes.get("/invitations", async (c) => {
   const { studioId } = studioOf(c);
-  const rows = await asStudio(studioId, (tx) => tx<InvitationRow[]>`select * from invitations where studio_id = ${studioId} order by created_at desc`);
-  return c.json({ invitations: rows.map(toInvitation) });
+  try {
+    const rows = await asStudio(studioId, (tx) => tx<InvitationRow[]>`select * from invitations where studio_id = ${studioId} order by created_at desc`);
+    const invitations = [];
+    for (const row of rows) {
+      try {
+        invitations.push(toInvitation(row));
+      } catch (error) {
+        console.error("toInvitation", row.id, error);
+      }
+    }
+    return c.json({ invitations });
+  } catch (error) {
+    console.error(error);
+    return c.json(writeError(error), 500);
+  }
 });
 
 invitationRoutes.post("/invitations", async (c) => {
