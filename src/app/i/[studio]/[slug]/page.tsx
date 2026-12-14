@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { photoSrc } from "@/lib/media";
 import { asSystem } from "@/server/db";
 import { resolveInvitation } from "@/server/invitations";
-import { publicUrl } from "@/server/storage";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { houseFromParam, houseLabel, HOUSES, invitationForHouse, TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
@@ -36,8 +35,9 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const shareKey = found.invitation.content?.shareImageKey || "";
   const coverId = found.invitation.content?.coverImageId || "";
   const cover = (coverId && found.photos.find((photo) => photo.id === coverId)) || found.photos[0];
-  const raw = shareKey ? publicUrl(shareKey) : cover ? photoSrc(cover, 1200) : "";
   const base = await origin();
+  // Same-origin 200 body (not /media/file 302) so Zalo/FB can fetch the cropped square.
+  const raw = shareKey ? `${base}/api/media/og-image/${shareKey}` : cover ? photoSrc(cover, 1200) : "";
   const url = raw.startsWith("/") ? `${base}${raw}` : raw;
   const images = url.startsWith("http") ? [{ url, width: shareKey ? 1200 : undefined, height: shareKey ? 1200 : undefined, alt: title }] : undefined;
   return {

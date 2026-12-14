@@ -186,7 +186,7 @@ function buildFeastSchedule(partyTime: string, partyDate = "", riteDate = ""): S
     { time: minusMinutes(partyTime, 30), label: "Đón khách" },
     { time: partyTime, label: `Khai tiệc cưới${dayNote}`, icon: VB_ASSETS.timeline.camera },
     { time: addMinutes(partyTime, 60), label: "Vui chơi ca nhạc", icon: VB_ASSETS.timeline.cake },
-    { time: addMinutes(partyTime, 120), label: "Kết thúc tiệc cưới", icon: VB_ASSETS.timeline.cook },
+    { time: "22:00", label: "Kết thúc tiệc cưới", icon: VB_ASSETS.timeline.cook },
   ].filter((item) => item.time);
 }
 

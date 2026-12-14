@@ -152,7 +152,7 @@ export async function cropSquareJpeg(src: string, region: SquareCropRegion, edge
     const size = Math.max(1, Math.min(region.size, bitmap.width, bitmap.height));
     const sx = Math.max(0, Math.min(region.x, bitmap.width - size));
     const sy = Math.max(0, Math.min(region.y, bitmap.height - size));
-    const out = Math.min(edge, Math.round(size));
+    const out = Math.max(1, edge);
     const canvas = document.createElement("canvas");
     canvas.width = out;
     canvas.height = out;
