@@ -41,7 +41,7 @@ export function postgresUserError(error: unknown): string | null {
   if (!error || typeof error !== "object") return null;
   const code = "code" in error ? String(error.code) : "";
   const message = "message" in error ? String(error.message) : "";
-  if (code === "42703" || /column .+ does not exist/i.test(message)) {
+  if (code === "42703" || code === "42P01" || /does not exist/i.test(message)) {
     return "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate trên Neon rồi thử lại.";
   }
   if (code === "23505") return "Thiệp này bị trùng. Đổi tên chú rể hoặc cô dâu rồi lưu lại.";

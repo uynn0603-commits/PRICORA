@@ -34,7 +34,13 @@ function merge(rows: TemplateMetaRow[], enabledOnly: boolean): InvitationTemplat
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));
 }
 
+async function hasTemplateMeta(tx: Tx): Promise<boolean> {
+  const [row] = await tx`select 1 from information_schema.tables where table_schema = current_schema() and table_name = 'invitation_template_meta'`;
+  return Boolean(row);
+}
+
 export async function listInvitationTemplates(tx: Tx, enabledOnly: boolean): Promise<InvitationTemplateCard[]> {
+  if (!(await hasTemplateMeta(tx))) return merge([], enabledOnly);
   const rows = await tx<TemplateMetaRow[]>`
     select id, name, tagline, description, featured, enabled, sort_order, cover_key
     from invitation_template_meta`;
@@ -45,6 +51,7 @@ export async function listInvitationTemplates(tx: Tx, enabledOnly: boolean): Pro
 export async function templateSelectable(tx: Tx, templateId: string, keepId?: string): Promise<string | null> {
   if (!isInvitationTemplateId(templateId)) return "Mẫu thiệp không hợp lệ.";
   if (keepId && keepId === templateId) return null;
+  if (!(await hasTemplateMeta(tx))) return null;
   const [row] = await tx<Array<{ enabled: boolean }>>`select enabled from invitation_template_meta where id = ${templateId}`;
   if (row && !row.enabled) return "Mẫu thiệp này đang được tắt.";
   return null;

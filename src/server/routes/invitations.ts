@@ -155,32 +155,41 @@ function stored(tx: Tx, input: InvitationInput, extra: Record<string, unknown> =
   return { ...extra, ...rest, ...(content ? { content: tx.json(content) } : {}) };
 }
 
-function missingColumn(error: unknown, column: string): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = "code" in error ? String(error.code) : "";
-  const message = "message" in error ? String(error.message) : "";
-  return code === "42703" && message.includes(column);
+async function invitationColumns(tx: Tx): Promise<Set<string>> {
+  const rows = await tx<Array<{ columnName: string }>>`
+    select column_name from information_schema.columns
+    where table_schema = current_schema() and table_name = 'invitations'`;
+  return new Set(rows.map((row) => row.columnName));
+}
+
+function pickColumns(payload: Record<string, unknown>, columns: Set<string>) {
+  return Object.fromEntries(Object.entries(payload).filter(([key]) => columns.has(key)));
+}
+
+function writeError(error: unknown) {
+  const mapped = postgresUserError(error);
+  const hint = error instanceof Error ? error.message.slice(0, 240) : "";
+  return { error: mapped || "Máy chủ gặp lỗi. Vui lòng thử lại.", ...(hint ? { hint } : {}) };
 }
 
 async function insertInvitation(tx: Tx, input: InvitationInput, extra: Record<string, unknown>): Promise<InvitationRow[]> {
-  return tx<InvitationRow[]>`insert into invitations ${tx(stored(tx, input, extra))} returning *`;
+  const payload = pickColumns(stored(tx, input, extra), await invitationColumns(tx));
+  return tx<InvitationRow[]>`insert into invitations ${tx(payload)} returning *`;
 }
 
 async function updateInvitation(tx: Tx, id: string, input: InvitationInput): Promise<InvitationRow[]> {
-  await tx`savepoint invitation_update`;
-  try {
-    return await tx<InvitationRow[]>`
-      update invitations set ${tx(stored(tx, input))}, fill_seen_at = now(), updated_at = now()
-      where id = ${id}
-      returning *`;
-  } catch (error) {
-    if (!missingColumn(error, "fill_seen_at")) throw error;
-    await tx`rollback to invitation_update`;
+  const columns = await invitationColumns(tx);
+  const payload = pickColumns(stored(tx, input), columns);
+  if (columns.has("fill_seen_at")) {
     return tx<InvitationRow[]>`
-      update invitations set ${tx(stored(tx, input))}, updated_at = now()
+      update invitations set ${tx(payload)}, fill_seen_at = now(), updated_at = now()
       where id = ${id}
       returning *`;
   }
+  return tx<InvitationRow[]>`
+    update invitations set ${tx(payload)}, updated_at = now()
+    where id = ${id}
+    returning *`;
 }
 
 async function uniqueSlug(tx: Tx, studioId: string, base: string): Promise<string> {
@@ -226,9 +235,8 @@ invitationRoutes.post("/invitations", async (c) => {
       return c.json({ invitation: toInvitation(row) }, 201);
     });
   } catch (error) {
-    const message = postgresUserError(error);
-    if (message) return c.json({ error: message }, 500);
-    throw error;
+    console.error(error);
+    return c.json(writeError(error), 500);
   }
 });
 
@@ -249,9 +257,8 @@ invitationRoutes.put("/invitations/:id", async (c) => {
       return c.json({ invitation: toInvitation(row) });
     });
   } catch (error) {
-    const message = postgresUserError(error);
-    if (message) return c.json({ error: message }, 500);
-    throw error;
+    console.error(error);
+    return c.json(writeError(error), 500);
   }
 });
 

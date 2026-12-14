@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { loadAuth, type AppEnv } from "./auth";
+import { postgresUserError } from "./db";
 import { albumRoutes } from "./routes/albums";
 import { invitationRoutes } from "./routes/invitations";
 import { authRoutes } from "./routes/auth";
@@ -28,5 +29,7 @@ app.notFound((c) => c.json({ error: "Không tìm thấy API." }, 404));
 
 app.onError((error, c) => {
   console.error(error);
+  const mapped = postgresUserError(error);
+  if (mapped) return c.json({ error: mapped }, 500);
   return c.json({ error: "Máy chủ gặp lỗi. Vui lòng thử lại." }, 500);
 });
