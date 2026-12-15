@@ -266,6 +266,82 @@ function minusMinutes(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+function addMinutes(time: string, minutes: number): string {
+  return minusMinutes(time, -minutes);
+}
+
+function shortDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return new Date(year, month - 1, day).toLocaleDateString("vi-VN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function dayMonth(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return `${day}/${month}`;
+}
+
+function eventWhen(date: string): string {
+  const parts = date ? dateParts(date) : null;
+  if (!parts) return "";
+  return [parts.weekday, shortDate(date)].filter(Boolean).join(" · ");
+}
+
+type ScheduleItem = { time: string; label: string };
+type Schedule = { key: string; side: string; when: string; items: ScheduleItem[] };
+
+/** Ăn cỗ: đón khách −30 → khai tiệc → vui chơi (+60) → kết thúc 22:00. Ghi ngày nếu khác ngày lễ. */
+function buildFeastSchedule(partyTime: string, partyDate = "", riteDate = ""): ScheduleItem[] {
+  const dayNote = partyDate && riteDate && partyDate !== riteDate ? ` (${dayMonth(partyDate)})` : "";
+  return [
+    { time: minusMinutes(partyTime, 30), label: "Đón khách" },
+    { time: partyTime, label: `Khai tiệc cưới${dayNote}` },
+    { time: addMinutes(partyTime, 60), label: "Vui chơi ca nhạc" },
+    { time: "22:00", label: "Kết thúc tiệc cưới" },
+  ].filter((item) => item.time);
+}
+
+/** Lễ: vu quy → thành hôn → kết thúc chương trình (+30). */
+function buildCeremonySchedule(ceremonyTime: string, vuQuyTime = ""): ScheduleItem[] {
+  const wedding = ceremonyTime || (vuQuyTime ? addMinutes(vuQuyTime, 60) : "");
+  const items: ScheduleItem[] = [];
+  if (vuQuyTime) items.push({ time: vuQuyTime, label: "Lễ vu quy" });
+  if (wedding) items.push({ time: wedding, label: "Lễ thành hôn" });
+  if (wedding) items.push({ time: addMinutes(wedding, 30), label: "Kết thúc chương trình" });
+  return items.filter((item) => item.time);
+}
+
+function ScheduleCard({ schedules }: { schedules: Schedule[] }) {
+  const [activeKey, setActiveKey] = useState(schedules[0]?.key);
+  const schedule = schedules.find((item) => item.key === activeKey) || schedules[0];
+  if (!schedule) return null;
+  return (
+    <section className="hb-block hb-schedule @container">
+      <h2 className="hb-section-title">Lịch trình ngày cưới</h2>
+      {schedules.length > 1 ? (
+        <div className="hb-tabs" role="tablist">
+          {schedules.map((item) => (
+            <button key={item.key} type="button" role="tab" aria-selected={item.key === schedule.key} onClick={() => setActiveKey(item.key)} className={item.key === schedule.key ? "is-active" : ""}>
+              {item.side}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {schedule.when ? <p className="hb-schedule-when">{schedule.when}</p> : null}
+      <ol className="hb-timeline">
+        {schedule.items.map((item) => (
+          <li key={`${item.time}-${item.label}`}>
+            <span className="hb-timeline-time">{item.time}</span>
+            <span className="hb-timeline-dot" aria-hidden="true" />
+            <span className="hb-timeline-label">{item.label}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function googleCalendarHref(title: string, date: string, location: string): string {
   const [year, month, day] = date.split("-").map(Number);
   if (!year || !month || !day) return "";
@@ -416,15 +492,36 @@ function InvitationBody({ invitation, content, photos, preview }: { invitation: 
     venueName || venueAddress || invitation.mapUrl ? { key: "main", side: "Tiệc cưới", name: venueName, address: venueAddress, mapUrl: partyEvent?.mapUrl || invitation.mapUrl || "" } : null;
   const venues = sideVenues.length ? sideVenues : fallbackVenue ? [fallbackVenue] : [];
 
-  const schedule = partyTime
-    ? [
-        { time: welcomeTime, label: "Đón khách" },
-        { time: partyTime, label: "Khai tiệc" },
-        { time: minusMinutes(partyTime, -15), label: "Rót rượu, cắt bánh" },
-        { time: minusMinutes(partyTime, -30), label: "Phục vụ món chính" },
-        { time: minusMinutes(partyTime, -150), label: "Kết thúc tiệc" },
-      ]
-    : [];
+  const feastEvents = [
+    ...events.filter((event) => event.type === "groom-party" && event.startTime),
+    ...events.filter((event) => event.type === "bride-party" && event.startTime),
+  ];
+  const timedCeremony = events.find((event) => event.type === "ceremony" && event.startTime);
+  const timedVuQuy = events.find((event) => event.type === "vu-quy" && event.startTime);
+  const scheduleRiteDate = timedCeremony?.date || timedVuQuy?.date || invitation.weddingDate || "";
+  const sideSchedules: Schedule[] = [];
+  for (const feastEvent of feastEvents) {
+    sideSchedules.push({
+      key: feastEvent.id,
+      side: feastEvent.type === "bride-party" ? "Ăn cỗ nhà gái" : "Ăn cỗ nhà trai",
+      when: eventWhen(feastEvent.date),
+      items: buildFeastSchedule(feastEvent.startTime, feastEvent.date, scheduleRiteDate),
+    });
+  }
+  if (timedCeremony || timedVuQuy) {
+    const rite = timedCeremony || timedVuQuy!;
+    sideSchedules.push({
+      key: `rite-${rite.id}`,
+      side: "Lễ thành hôn",
+      when: eventWhen(rite.date),
+      items: buildCeremonySchedule(timedCeremony?.startTime || "", timedVuQuy?.startTime || ""),
+    });
+  }
+  const schedules: Schedule[] = sideSchedules.length
+    ? sideSchedules
+    : partyTime
+      ? [{ key: "main", side: "Tiệc cưới", when: eventWhen(partyDate), items: buildFeastSchedule(partyTime, partyDate, partyDate) }]
+      : [];
 
   const giftAccounts: GiftAccount[] = [
     { key: "groom", role: "Chú rể", name: invitation.groomName, side: content.groomFamily },
@@ -491,20 +588,7 @@ function InvitationBody({ invitation, content, photos, preview }: { invitation: 
         </div>
       </section>
 
-      {schedule.length ? (
-        <section className="hb-block @container">
-          <h2 className="hb-section-title">Lịch trình ngày cưới</h2>
-          <ol className="hb-timeline">
-            {schedule.map((item) => (
-              <li key={item.label}>
-                <span className="hb-timeline-time">{item.time}</span>
-                <span className="hb-timeline-dot" aria-hidden="true" />
-                <span className="hb-timeline-label">{item.label}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {schedules.length ? <ScheduleCard schedules={schedules} /> : null}
 
       <section id="hb-guestbook" className="hb-guestbook @container">
         <Flower className="hb-guestbook-flower" />

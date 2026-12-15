@@ -30,6 +30,7 @@ app.notFound((c) => c.json({ error: "Không tìm thấy API." }, 404));
 app.onError((error, c) => {
   console.error(error);
   const mapped = postgresUserError(error);
-  if (mapped) return c.json({ error: mapped }, 500);
-  return c.json({ error: "Máy chủ gặp lỗi. Vui lòng thử lại." }, 500);
+  const hint = error instanceof Error ? error.message.slice(0, 240) : "";
+  if (mapped) return c.json({ error: mapped, ...(hint ? { hint } : {}) }, 500);
+  return c.json({ error: "Máy chủ gặp lỗi. Vui lòng thử lại.", ...(hint ? { hint } : {}) }, 500);
 });

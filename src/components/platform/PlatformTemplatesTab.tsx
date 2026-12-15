@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { TemplateFace } from "@/components/invitations/TemplateFaces";
 import { Icon } from "@/components/ui/Icon";
 import type { InvitationTemplateCard } from "@/lib/invitation-catalog";
+import { ApiError, errorMessage } from "@/lib/api";
 import { confirmDelete, toast } from "@/lib/overlay";
 import { TemplateInvitationPreviewModal } from "@/components/platform/TemplateInvitationPreviewModal";
 import {
@@ -252,7 +253,11 @@ export function PlatformTemplatesTab() {
   useEffect(() => {
     void loadPlatformTemplates()
       .then(setItems)
-      .catch(() => setError("Không tải được danh sách mẫu thiệp."));
+      .catch((error) => {
+        const message = errorMessage(error, "Không tải được danh sách mẫu thiệp.");
+        const hint = error instanceof ApiError ? error.data?.hint : "";
+        setError(hint ? `${message} — ${hint}` : message);
+      });
   }, []);
 
   const reorder = async (fromId: string, toId: string) => {

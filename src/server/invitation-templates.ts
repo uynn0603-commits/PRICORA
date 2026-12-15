@@ -36,26 +36,42 @@ function merge(rows: TemplateMetaRow[], enabledOnly: boolean): InvitationTemplat
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "vi"));
 }
 
-async function hasTemplateMeta(tx: Tx): Promise<boolean> {
-  const [row] = await tx`select 1 from information_schema.tables where table_schema = current_schema() and table_name = 'invitation_template_meta'`;
-  return Boolean(row);
+async function templateMetaColumns(tx: Tx): Promise<Set<string>> {
+  const rows = await tx<Array<{ columnName: string }>>`
+    select column_name from information_schema.columns
+    where table_schema = current_schema() and table_name = 'invitation_template_meta'`;
+  return new Set(rows.map((row) => row.columnName));
+}
+
+async function loadTemplateRows(tx: Tx): Promise<TemplateMetaRow[]> {
+  const columns = await templateMetaColumns(tx);
+  if (!columns.size) return [];
+  if (columns.has("deleted")) {
+    return tx<TemplateMetaRow[]>`
+      select id, name, tagline, description, featured, enabled, coalesce(deleted, false) as deleted, sort_order, cover_key
+      from invitation_template_meta`;
+  }
+  const rows = await tx<Omit<TemplateMetaRow, "deleted">[]>`
+    select id, name, tagline, description, featured, enabled, sort_order, cover_key
+    from invitation_template_meta`;
+  return rows.map((row) => ({ ...row, deleted: false }));
 }
 
 export async function listInvitationTemplates(tx: Tx, enabledOnly: boolean): Promise<InvitationTemplateCard[]> {
-  if (!(await hasTemplateMeta(tx))) return merge([], enabledOnly);
-  const rows = await tx<TemplateMetaRow[]>`
-    select id, name, tagline, description, featured, enabled, coalesce(deleted, false) as deleted, sort_order, cover_key
-    from invitation_template_meta`;
-  return merge(rows, enabledOnly);
+  return merge(await loadTemplateRows(tx), enabledOnly);
 }
 
 // A studio may keep using the template already saved on an invitation after it is hidden.
 export async function templateSelectable(tx: Tx, templateId: string, keepId?: string): Promise<string | null> {
   if (!isInvitationTemplateId(templateId)) return "Mẫu thiệp không hợp lệ.";
   if (keepId && keepId === templateId) return null;
-  if (!(await hasTemplateMeta(tx))) return null;
-  const [row] = await tx<Array<{ enabled: boolean; deleted: boolean }>>`
-    select enabled, coalesce(deleted, false) as deleted from invitation_template_meta where id = ${templateId}`;
+  const columns = await templateMetaColumns(tx);
+  if (!columns.size) return null;
+  const [row] = columns.has("deleted")
+    ? await tx<Array<{ enabled: boolean; deleted: boolean }>>`
+        select enabled, coalesce(deleted, false) as deleted from invitation_template_meta where id = ${templateId}`
+    : await tx<Array<{ enabled: boolean; deleted: boolean }>>`
+        select enabled, false as deleted from invitation_template_meta where id = ${templateId}`;
   if (row?.deleted) return "Mẫu thiệp này không còn trên nền tảng.";
   if (row && !row.enabled) return "Mẫu thiệp này đang được tắt.";
   return null;
@@ -115,12 +131,11 @@ function visibleTemplateIds(rows: TemplateMetaRow[]): string[] {
 
 export async function deleteInvitationTemplate(tx: Tx, id: string): Promise<{ error: string } | { coverKey: string }> {
   if (!isInvitationTemplateId(id)) return { error: "Không có mẫu thiệp này." };
-  let rows: TemplateMetaRow[] = [];
-  if (await hasTemplateMeta(tx)) {
-    rows = await tx<TemplateMetaRow[]>`
-      select id, name, tagline, description, featured, enabled, coalesce(deleted, false) as deleted, sort_order, cover_key
-      from invitation_template_meta`;
+  const columns = await templateMetaColumns(tx);
+  if (columns.size && !columns.has("deleted")) {
+    return { error: "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate trên Neon rồi thử lại." };
   }
+  const rows = await loadTemplateRows(tx);
   const visible = visibleTemplateIds(rows);
   if (visible.length <= 1 && visible[0] === id) return { error: "Không thể xóa mẫu thiệp cuối cùng." };
 

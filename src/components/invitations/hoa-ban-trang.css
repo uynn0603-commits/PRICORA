@@ -1039,6 +1039,19 @@
 
 /* Schedule */
 
+.hb-theme .hb-schedule .hb-tabs {
+  margin-top: 1.1rem;
+}
+
+.hb-theme .hb-schedule-when {
+  margin: 1rem 0 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(0.78rem, 3.2cqw, 0.88rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(92 102 80 / 0.75);
+}
+
 .hb-theme .hb-timeline {
   position: relative;
   width: 100%;

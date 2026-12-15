@@ -1,6 +1,6 @@
 export class ApiError extends Error {
   status: number;
-  data: { error?: string; errors?: Record<string, string>; code?: string } | null;
+  data: { error?: string; errors?: Record<string, string>; code?: string; hint?: string } | null;
 
   constructor(status: number, data: ApiError["data"]) {
     super(data?.error || `Request failed (${status})`);

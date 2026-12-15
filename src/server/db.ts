@@ -38,14 +38,17 @@ export async function asSystem<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
 
 // Maps Postgres errors to a short Vietnamese message. Unknown errors stay with the generic 500 handler.
 export function postgresUserError(error: unknown): string | null {
-  if (!error || typeof error !== "object") return null;
-  const code = "code" in error ? String(error.code) : "";
-  const message = "message" in error ? String(error.message) : "";
-  if (code === "42703" || code === "42P01" || /does not exist/i.test(message)) {
-    return "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate trên Neon rồi thử lại.";
+  let current: unknown = error;
+  for (let depth = 0; current && typeof current === "object" && depth < 4; depth += 1) {
+    const code = "code" in current ? String(current.code) : "";
+    const message = "message" in current ? String(current.message) : "";
+    if (code === "42703" || code === "42P01" || /does not exist/i.test(message)) {
+      return "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate trên Neon rồi thử lại.";
+    }
+    if (code === "23505") return "Thiệp này bị trùng. Đổi tên chú rể hoặc cô dâu rồi lưu lại.";
+    if (code === "23503") return "Album không còn tồn tại.";
+    if (code === "42501") return "Tài khoản database không đủ quyền ghi thiệp.";
+    current = "cause" in current ? current.cause : null;
   }
-  if (code === "23505") return "Thiệp này bị trùng. Đổi tên chú rể hoặc cô dâu rồi lưu lại.";
-  if (code === "23503") return "Album không còn tồn tại.";
-  if (code === "42501") return "Tài khoản database không đủ quyền ghi thiệp.";
   return null;
 }
