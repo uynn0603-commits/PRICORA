@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
+import { mapsDirectionsHref, mapsEmbedSrc } from "@/lib/google-maps";
 import { HBT_ASSETS } from "@/lib/hoa-ban-trang-assets";
 import { emptyContent, giftQrSrc, hasGiftAccount, isBlankContent, type FamilySide, type InvitationContent } from "@/lib/invitation-content";
 import { canChiYear, solarToLunar } from "@/lib/lunar";
@@ -12,7 +13,7 @@ import { HbtGuestbook } from "./HbtGuestbook";
 import { MusicButton, type MusicButtonHandle } from "./MusicButton";
 import type { AlbumSlide } from "./VbAlbumSlider";
 import type { GiftAccount } from "./VbGiftBox";
-import type { InvitationViewProps } from "./types";
+import { previewNoticeText, type InvitationViewProps } from "./types";
 import "./hoa-ban-trang.css";
 import "./vintage-burgundy.css";
 
@@ -417,8 +418,8 @@ function VenueBlock({ venues }: { venues: Venue[] }) {
   const venue = venues.find((item) => item.key === activeKey) || venues[0];
   if (!venue) return null;
   const query = [venue.name, venue.address].filter(Boolean).join(", ");
-  const embed = query ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed` : "";
-  const directions = query ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}` : venue.mapUrl.startsWith("https://") ? venue.mapUrl : "";
+  const embed = mapsEmbedSrc(venue.mapUrl, query);
+  const directions = mapsDirectionsHref(venue.mapUrl, query);
 
   return (
     <section className="hb-block @container">
@@ -606,7 +607,7 @@ function InvitationBody({ invitation, content, photos, preview }: { invitation: 
   );
 }
 
-function InvitationPaper({ invitation, photos, preview }: { invitation: Invitation; photos: Photo[]; preview: boolean }) {
+function InvitationPaper({ invitation, photos, preview, previewNotice }: { invitation: Invitation; photos: Photo[]; preview: boolean; previewNotice?: string }) {
   const content = resolveContent(invitation);
   const groomParents = parentPair(content.groomFamily, invitation.groomParents);
   const brideParents = parentPair(content.brideFamily, invitation.brideParents);
@@ -615,9 +616,9 @@ function InvitationPaper({ invitation, photos, preview }: { invitation: Invitati
 
   return (
     <article className={`hb-theme hb-paper relative mx-auto flex w-full min-w-0 flex-col ${preview ? "min-h-full" : "min-h-screen"} max-w-[520px]`}>
-      {preview ? (
+      {previewNoticeText(preview, previewNotice) ? (
         <p className="z-20 shrink-0 bg-[var(--hb-olive-badge)] px-4 py-2 text-center font-lora text-xs font-medium text-[var(--hb-cream)]">
-          Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.
+          {previewNoticeText(preview, previewNotice)}
         </p>
       ) : null}
 
@@ -656,7 +657,7 @@ function InvitationPaper({ invitation, photos, preview }: { invitation: Invitati
 }
 
 export function HoaBanTrang(props: InvitationViewProps) {
-  const { invitation, photos, entranceRevealed, onEntranceReveal, preview = false } = props;
+  const { invitation, photos, entranceRevealed, onEntranceReveal, preview = false, previewNotice } = props;
   const entranceControlled = entranceRevealed !== undefined;
   const [openLocal, setOpenLocal] = useState(false);
   const open = entranceControlled ? entranceRevealed : openLocal;
@@ -676,16 +677,16 @@ export function HoaBanTrang(props: InvitationViewProps) {
   return (
     <>
       {open ? (
-        <InvitationPaper invitation={invitation} photos={photos} preview={preview} />
+        <InvitationPaper invitation={invitation} photos={photos} preview={preview} previewNotice={previewNotice} />
       ) : (
         <article
           className={`hb-theme relative mx-auto flex w-full min-w-0 flex-col ${
             preview ? "hb-cover-shell h-full min-h-full max-w-none" : "hb-cover-shell min-h-[100dvh] max-w-none"
           }`}
         >
-          {preview ? (
+          {previewNoticeText(preview, previewNotice) ? (
             <p className="z-20 shrink-0 bg-[var(--hb-olive-badge)] px-4 py-2 text-center font-lora text-xs font-medium text-[var(--hb-cream)]">
-              Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.
+              {previewNoticeText(preview, previewNotice)}
             </p>
           ) : null}
 

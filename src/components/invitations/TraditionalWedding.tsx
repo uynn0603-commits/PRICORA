@@ -4,7 +4,7 @@ import type { Photo } from "@/lib/types";
 import { CroppedPhoto } from "./CroppedPhoto";
 import { Countdown } from "./Countdown";
 import { MusicButton } from "./MusicButton";
-import type { InvitationViewProps } from "./types";
+import { previewNoticeText, type InvitationViewProps } from "./types";
 
 const INK = "#3C2A22";
 const WINE = "#7C1E2B";
@@ -82,7 +82,7 @@ function Family({ title, father, mother, address, hometown }: { title: string; f
   );
 }
 
-export function TraditionalWedding({ invitation, studioName, photos, shareUrl, showBrand, preview = false }: InvitationViewProps) {
+export function TraditionalWedding({ invitation, studioName, photos, shareUrl, showBrand, preview = false, previewNotice }: InvitationViewProps) {
   const content = invitation.content || emptyContent();
   const crops = content.photoCrops || {};
   const byId = new Map(photos.map((photo) => [photo.id, photo]));
@@ -113,9 +113,9 @@ export function TraditionalWedding({ invitation, studioName, photos, shareUrl, s
 
   return (
     <article className="relative mx-auto min-h-screen w-full max-w-[430px]" style={{ background: PAPER, color: INK }}>
-      {preview ? (
+      {previewNoticeText(preview, previewNotice) ? (
         <p className="px-4 py-2 text-center text-xs font-semibold text-white" style={{ background: WINE }}>
-          Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.
+          {previewNoticeText(preview, previewNotice)}
         </p>
       ) : null}
 

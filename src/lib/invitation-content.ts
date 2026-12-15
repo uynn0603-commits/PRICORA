@@ -336,7 +336,7 @@ export function normalizeContent(value: unknown, dropEmpty = false): InvitationC
         startTime: TIME_RE.test(clip(event.startTime, 5)) ? clip(event.startTime, 5) : "",
         venueName: clip(event.venueName, 160),
         venueAddress: clip(event.venueAddress, 240),
-        mapUrl: clip(event.mapUrl, 500),
+        mapUrl: clip(event.mapUrl, 2000),
         imageId: clip(event.imageId, 80),
       };
     })
@@ -349,7 +349,7 @@ export function normalizeContent(value: unknown, dropEmpty = false): InvitationC
         id: clip(place.id, 24) || `plc_${index + 1}`,
         name: clip(place.name, 160),
         address: clip(place.address, 240),
-        mapUrl: clip(place.mapUrl, 500),
+        mapUrl: clip(place.mapUrl, 2000),
         imageId: clip(place.imageId, 80),
         eventId: clip(place.eventId, 24),
       };

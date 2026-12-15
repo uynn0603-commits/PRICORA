@@ -54,7 +54,7 @@ async function readInput(tx: Tx, studioId: string, body: Record<string, unknown>
   if (!STATUSES.has(status as InvitationStatus)) return "Trạng thái thiệp không hợp lệ.";
   const date = str(body.weddingDate, 10);
   if (date && !DATE_RE.test(date)) return "Ngày cưới không hợp lệ.";
-  const mapUrl = str(body.mapUrl, 500);
+  const mapUrl = str(body.mapUrl, 2000);
   const musicUrl = str(body.musicUrl, 500);
   if (mapUrl && !HTTPS.test(mapUrl)) return "Liên kết bản đồ phải bắt đầu bằng https://.";
   if (musicUrl && !HTTPS.test(musicUrl) && !isStoredMusic(musicUrl)) return "Nhạc nền không hợp lệ. Hãy tải file MP3 hoặc chọn bài gợi ý.";
@@ -330,14 +330,14 @@ function readFill(body: Record<string, unknown>): InvitationFillValues | string 
     groomPartyTime: fillClock(body.groomPartyTime),
     groomVenue: str(body.groomVenue, 160),
     groomAddress: str(body.groomAddress, 240),
-    groomMapUrl: str(body.groomMapUrl, 500),
+    groomMapUrl: str(body.groomMapUrl, 2000),
     brideCeremonyDate: str(body.brideCeremonyDate, 10),
     brideCeremonyTime: fillClock(body.brideCeremonyTime),
     bridePartyDate: str(body.bridePartyDate, 10),
     bridePartyTime: fillClock(body.bridePartyTime),
     brideVenue: str(body.brideVenue, 160),
     brideAddress: str(body.brideAddress, 240),
-    brideMapUrl: str(body.brideMapUrl, 500),
+    brideMapUrl: str(body.brideMapUrl, 2000),
     groomGiftMode: readGiftMode(body.groomGiftMode),
     groomBankId: str(body.groomBankId, 20),
     groomBankAccount: str(body.groomBankAccount, 30).replace(/\s+/g, ""),

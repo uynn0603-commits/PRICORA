@@ -7,7 +7,7 @@ import type { Photo } from "@/lib/types";
 import { CroppedPhoto } from "./CroppedPhoto";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
-import type { InvitationViewProps } from "./types";
+import { previewNoticeText, type InvitationViewProps } from "./types";
 
 const GOLD = "#B99A62";
 const INK = "#49382D";
@@ -238,7 +238,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: Photo[]; index:
   );
 }
 
-export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBrand, preview = false, catalogPreview = false }: InvitationViewProps) {
+export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBrand, preview = false, previewNotice, catalogPreview = false }: InvitationViewProps) {
   const crops = invitation.content?.photoCrops || {};
   const [phase, setPhase] = useState<"sealed" | "opening" | "open">(catalogPreview ? "open" : "sealed");
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
@@ -270,7 +270,7 @@ export function GoldenLetter({ invitation, studioName, photos, shareUrl, showBra
 
   return (
     <div className="gl-paper font-inter text-[#55483E]" style={{ color: TEXT }}>
-      {preview ? <p className="bg-[#B99A62] px-4 py-2 text-center text-xs font-semibold text-white">Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.</p> : null}
+      {previewNoticeText(preview, previewNotice) ? <p className="bg-[#B99A62] px-4 py-2 text-center text-xs font-semibold text-white">{previewNoticeText(preview, previewNotice)}</p> : null}
       {phase !== "open" ? (
         <Envelope groom={invitation.groomName} bride={invitation.brideName} mark={initials(invitation.groomName, invitation.brideName)} opening={phase === "opening"} preview={preview} onOpen={open} />
       ) : null}

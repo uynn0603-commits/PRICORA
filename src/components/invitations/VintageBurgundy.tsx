@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { mapsDirectionsHref, mapsEmbedSrc } from "@/lib/google-maps";
 import { photoSrc } from "@/lib/media";
 import { emptyContent, giftQrSrc, hasGiftAccount, isBlankContent, type FamilySide, type InvitationContent, type PhotoCrop } from "@/lib/invitation-content";
 import { CroppedPhoto } from "./CroppedPhoto";
@@ -11,7 +12,7 @@ import { MusicButton, type MusicButtonHandle } from "./MusicButton";
 import { VbAlbumSlider, type AlbumSlide } from "./VbAlbumSlider";
 import { VbGiftBox, type GiftAccount } from "./VbGiftBox";
 import { VbGuestbook } from "./VbGuestbook";
-import type { InvitationViewProps } from "./types";
+import { previewNoticeText, type InvitationViewProps } from "./types";
 import "./vintage-burgundy.css";
 
 function parentPair(side: FamilySide, fallback: string): string[] {
@@ -236,12 +237,8 @@ function VenueSection({ venues }: { venues: Venue[] }) {
   const venue = venues.find((item) => item.key === activeKey) || venues[0];
   if (!venue) return null;
   const query = [venue.name, venue.address].filter(Boolean).join(", ");
-  const embed = query ? `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed` : "";
-  const directions = query
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`
-    : venue.mapUrl.startsWith("https://")
-      ? venue.mapUrl
-      : "";
+  const embed = mapsEmbedSrc(venue.mapUrl, query);
+  const directions = mapsDirectionsHref(venue.mapUrl, query);
 
   return (
     <div className="text-center">
@@ -443,6 +440,7 @@ export function VintageBurgundy({
   invitation,
   photos,
   preview = false,
+  previewNotice,
   entranceRevealed,
   onEntranceReveal,
   hideMusicButton = false,
@@ -592,13 +590,13 @@ export function VintageBurgundy({
             : "vb-cover-shell min-h-[100dvh] max-w-none"
       }`}
     >
-      {preview ? (
+      {previewNoticeText(preview, previewNotice) ? (
         <p
           className={`z-20 bg-[var(--vb-burgundy)] px-4 py-2 text-center font-lora text-xs font-medium text-[var(--vb-ivory-light)] ${
             open ? "" : "absolute inset-x-0 top-0"
           }`}
         >
-          Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.
+          {previewNoticeText(preview, previewNotice)}
         </p>
       ) : null}
 

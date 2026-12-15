@@ -30,7 +30,7 @@ function isEmbeddedPreview(): boolean {
 
 /** Guest pages and embedded previews keep their own art direction (always light tokens). */
 export function isColorModeRoute(pathname: string): boolean {
-  if (pathname.startsWith("/s/") || pathname.startsWith("/i/") || pathname.startsWith("/f/")) return false;
+  if (pathname.startsWith("/s/") || pathname.startsWith("/i/") || pathname.startsWith("/f/") || pathname.startsWith("/mau-thiep")) return false;
   if (isEmbeddedPreview()) return false;
   return true;
 }

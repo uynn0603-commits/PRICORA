@@ -4,7 +4,7 @@ import type { Invitation, Photo } from "@/lib/types";
 import { CroppedPhoto } from "./CroppedPhoto";
 import { MusicButton } from "./MusicButton";
 import { Reveal } from "./Reveal";
-import type { InvitationViewProps } from "./types";
+import { previewNoticeText, type InvitationViewProps } from "./types";
 
 const PETALS = [
   { left: "6%", delay: "0s", duration: "12s", size: 7 },
@@ -94,7 +94,7 @@ function Photo({ photo, className, crop }: { photo: Photo; className: string; cr
   return <CroppedPhoto src={photoSrc(photo, 1600)} alt={photo.name} crop={crop} className={className} />;
 }
 
-export function InvitationCard({ invitation, studioName, photos, shareUrl, showBrand, preview = false }: InvitationViewProps) {
+export function InvitationCard({ invitation, studioName, photos, shareUrl, showBrand, preview = false, previewNotice }: InvitationViewProps) {
   const crops = invitation.content?.photoCrops || {};
   const hero = photos[0];
   const couple = photos[1];
@@ -103,7 +103,7 @@ export function InvitationCard({ invitation, studioName, photos, shareUrl, showB
 
   return (
     <article className={`mx-auto min-h-screen max-w-[560px] bg-[#FBF7F2] ${INK}`}>
-      {preview ? <p className="bg-[#9A7B4F] px-4 py-2 text-center text-xs font-semibold text-white">Bản xem trước. Khách chỉ mở được thiệp sau khi xuất bản.</p> : null}
+      {previewNoticeText(preview, previewNotice) ? <p className="bg-[#9A7B4F] px-4 py-2 text-center text-xs font-semibold text-white">{previewNoticeText(preview, previewNotice)}</p> : null}
       <header className="rise-in px-6 pt-8 text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.34em] text-[#9A7B4F]">{studioName}</p>
       </header>
