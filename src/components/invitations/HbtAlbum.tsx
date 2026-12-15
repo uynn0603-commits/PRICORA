@@ -31,29 +31,37 @@ function slideStyle(offset: number): CSSProperties {
   };
 }
 
-function scrollParent(from: HTMLElement | null): HTMLElement | null {
+/** Only a nested overflow scroller (phone preview). Page-level <main> on the live invite is not a viewport. */
+function nestedScroller(from: HTMLElement | null): HTMLElement | null {
   let node = from?.parentElement ?? null;
-  while (node && node !== document.body) {
+  while (node && node !== document.body && node !== document.documentElement) {
     const { overflowY } = getComputedStyle(node);
-    if (overflowY === "auto" || overflowY === "scroll") return node;
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight + 1) return node;
     node = node.parentElement;
   }
   return null;
 }
 
 function lightboxBox(from: HTMLElement | null): CSSProperties {
-  const paper = from?.closest(".hb-paper") as HTMLElement | null;
-  const scroller = scrollParent(from) ?? (from?.closest("main") as HTMLElement | null);
-  const column = paper ?? from;
-  if (!column) return { position: "fixed", inset: 0 };
-  const col = column.getBoundingClientRect();
-  const view = scroller?.getBoundingClientRect();
+  const paper = (from?.closest(".hb-paper") as HTMLElement | null) ?? from;
+  if (!paper) return { position: "fixed", inset: 0 };
+  const col = paper.getBoundingClientRect();
+  const scroller = nestedScroller(from);
+  if (scroller) {
+    const view = scroller.getBoundingClientRect();
+    return { position: "fixed", top: view.top, left: col.left, width: col.width, height: view.height };
+  }
+  const vv = window.visualViewport;
+  const viewTop = vv?.offsetTop ?? 0;
+  const viewHeight = vv?.height ?? window.innerHeight;
+  const top = Math.max(viewTop, col.top);
+  const bottom = Math.min(viewTop + viewHeight, col.bottom);
   return {
     position: "fixed",
-    top: view ? view.top : 0,
+    top,
     left: col.left,
     width: col.width,
-    height: view ? view.height : "100dvh",
+    height: Math.max(bottom - top, 0) || viewHeight,
   };
 }
 
@@ -101,15 +109,18 @@ function HbtLightbox({
   const step = (delta: number) => onIndex((((index + delta) % total) + total) % total);
 
   useEffect(() => {
-    const scroller = scrollParent(source) ?? (source?.closest("main") as HTMLElement | null);
+    const scroller = nestedScroller(source);
     const sync = () => setBox(lightboxBox(source));
     sync();
-    const locked = scroller ?? document.body;
-    const prevOverflow = locked.style.overflow;
-    locked.style.overflow = "hidden";
+    const prevScroller = scroller?.style.overflow ?? "";
+    const prevHtml = document.documentElement.style.overflow;
     const prevBody = document.body.style.overflow;
+    if (scroller) scroller.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     window.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("scroll", sync);
     const onKey = (event: KeyboardEvent) => {
       const { onIndex: setIndex, onClose: close, index: current } = handlers.current;
       if (event.key === "Escape") close();
@@ -122,7 +133,10 @@ function HbtLightbox({
     return () => {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", sync);
-      locked.style.overflow = prevOverflow;
+      window.visualViewport?.removeEventListener("resize", sync);
+      window.visualViewport?.removeEventListener("scroll", sync);
+      if (scroller) scroller.style.overflow = prevScroller;
+      document.documentElement.style.overflow = prevHtml;
       document.body.style.overflow = prevBody;
     };
   }, [source, total]);
