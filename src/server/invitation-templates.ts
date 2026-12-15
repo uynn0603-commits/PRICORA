@@ -9,6 +9,7 @@ interface TemplateMetaRow {
   description: string;
   featured: boolean;
   enabled: boolean;
+  deleted: boolean;
   sortOrder: number;
   coverKey: string;
 }
@@ -16,6 +17,7 @@ interface TemplateMetaRow {
 function merge(rows: TemplateMetaRow[], enabledOnly: boolean): InvitationTemplateCard[] {
   const saved = new Map(rows.map((row) => [row.id, row]));
   return codeTemplateCards()
+    .filter((card) => !saved.get(card.id)?.deleted)
     .map((card) => {
       const row = saved.get(card.id);
       if (!row) return card;
@@ -42,7 +44,7 @@ async function hasTemplateMeta(tx: Tx): Promise<boolean> {
 export async function listInvitationTemplates(tx: Tx, enabledOnly: boolean): Promise<InvitationTemplateCard[]> {
   if (!(await hasTemplateMeta(tx))) return merge([], enabledOnly);
   const rows = await tx<TemplateMetaRow[]>`
-    select id, name, tagline, description, featured, enabled, sort_order, cover_key
+    select id, name, tagline, description, featured, enabled, coalesce(deleted, false) as deleted, sort_order, cover_key
     from invitation_template_meta`;
   return merge(rows, enabledOnly);
 }
@@ -52,7 +54,9 @@ export async function templateSelectable(tx: Tx, templateId: string, keepId?: st
   if (!isInvitationTemplateId(templateId)) return "Mẫu thiệp không hợp lệ.";
   if (keepId && keepId === templateId) return null;
   if (!(await hasTemplateMeta(tx))) return null;
-  const [row] = await tx<Array<{ enabled: boolean }>>`select enabled from invitation_template_meta where id = ${templateId}`;
+  const [row] = await tx<Array<{ enabled: boolean; deleted: boolean }>>`
+    select enabled, coalesce(deleted, false) as deleted from invitation_template_meta where id = ${templateId}`;
+  if (row?.deleted) return "Mẫu thiệp này không còn trên nền tảng.";
   if (row && !row.enabled) return "Mẫu thiệp này đang được tắt.";
   return null;
 }
@@ -100,4 +104,38 @@ export async function setInvitationTemplateCover(tx: Tx, id: string, coverKey: s
     on conflict (id) do update set cover_key = ${coverKey}, updated_at = now()`;
   const previous = existing?.coverKey || "";
   return previous && previous !== coverKey ? previous : "";
+}
+
+function visibleTemplateIds(rows: TemplateMetaRow[]): string[] {
+  const saved = new Map(rows.map((row) => [row.id, row]));
+  return codeTemplateCards()
+    .map((card) => card.id)
+    .filter((id) => !saved.get(id)?.deleted);
+}
+
+export async function deleteInvitationTemplate(tx: Tx, id: string): Promise<{ error: string } | { coverKey: string }> {
+  if (!isInvitationTemplateId(id)) return { error: "Không có mẫu thiệp này." };
+  let rows: TemplateMetaRow[] = [];
+  if (await hasTemplateMeta(tx)) {
+    rows = await tx<TemplateMetaRow[]>`
+      select id, name, tagline, description, featured, enabled, coalesce(deleted, false) as deleted, sort_order, cover_key
+      from invitation_template_meta`;
+  }
+  const visible = visibleTemplateIds(rows);
+  if (visible.length <= 1 && visible[0] === id) return { error: "Không thể xóa mẫu thiệp cuối cùng." };
+
+  const base = codeTemplateCards().find((card) => card.id === id)!;
+  const row = rows.find((item) => item.id === id);
+  const coverKey = row?.coverKey || "";
+
+  await tx`
+    insert into invitation_template_meta (id, name, tagline, description, featured, enabled, deleted, sort_order, cover_key, updated_at)
+    values (${id}, ${row?.name || base.name}, ${row?.tagline ?? base.tagline}, ${row?.description ?? base.description}, ${row?.featured ?? base.featured}, false, true, ${row?.sortOrder ?? base.sortOrder}, '', now())
+    on conflict (id) do update set
+      enabled = false,
+      deleted = true,
+      cover_key = '',
+      updated_at = now()`;
+
+  return { coverKey };
 }

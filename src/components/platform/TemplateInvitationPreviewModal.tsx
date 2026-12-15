@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import { Icon } from "@/components/ui/Icon";
 import type { InvitationTemplateCard } from "@/lib/invitation-catalog";
+import { entranceCoverBackground, invitationHasEntrance } from "@/lib/invitation-entrance";
 import { cn } from "@/lib/format";
 import { DEMO_STUDIO_NAME, demoInvitation } from "@/lib/invitation-template-demo";
 import { loadPlatformMusic } from "@/lib/store";
@@ -34,7 +35,9 @@ export function TemplateInvitationPreviewModal({
   const [invitation, setInvitation] = useState<Invitation>(() => demoInvitation(template.id));
   const onCloseRef = useRef(onClose);
   const frame = DEVICES.find((item) => item.id === device) || DEVICES[0];
-  const showEntranceReset = template.id === "vintage-burgundy" && entranceRevealed;
+  const hasEntrance = invitationHasEntrance(template.id);
+  const coverBg = entranceCoverBackground(template.id);
+  const showEntranceReset = hasEntrance && entranceRevealed;
 
   useEffect(() => {
     const base = demoInvitation(template.id);
@@ -133,19 +136,20 @@ export function TemplateInvitationPreviewModal({
       <main
         className={cn(
           "min-h-0 flex-1",
-          template.id === "vintage-burgundy" && !entranceRevealed
-            ? "overflow-hidden bg-[#4a0e0e]"
+          hasEntrance && !entranceRevealed
+            ? "overflow-hidden"
             : "overflow-y-auto bg-[#b3b0ab] [background-image:radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.07)_1px,transparent_0)] [background-size:20px_20px]",
         )}
+        style={hasEntrance && !entranceRevealed && coverBg ? { backgroundColor: coverBg } : undefined}
       >
         <div
           className={cn(
             "mx-auto min-h-full w-full transition-[max-width] duration-300 ease-out",
-            template.id === "vintage-burgundy" && !entranceRevealed && "flex h-full flex-col",
+            hasEntrance && !entranceRevealed && "flex h-full flex-col",
           )}
           style={{
             maxWidth:
-              template.id === "vintage-burgundy" && !entranceRevealed && !frame.maxWidth
+              hasEntrance && !entranceRevealed && !frame.maxWidth
                 ? "100%"
                 : frame.maxWidth
                   ? `${frame.maxWidth}px`
@@ -161,7 +165,7 @@ export function TemplateInvitationPreviewModal({
             showBrand={false}
             preview
             catalogPreview={template.id === "golden-letter"}
-            entranceRevealed={template.id === "vintage-burgundy" ? entranceRevealed : undefined}
+            entranceRevealed={hasEntrance ? entranceRevealed : undefined}
             onEntranceReveal={() => setRevealed(true)}
           />
         </div>

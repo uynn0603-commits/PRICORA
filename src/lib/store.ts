@@ -1396,6 +1396,17 @@ export async function removeTemplateCover(id: string): Promise<Outcome<{ templat
   }
 }
 
+export async function deletePlatformTemplate(id: string): Promise<Outcome<{ templates: InvitationTemplateCard[] }>> {
+  try {
+    const { templates } = await api<{ templates: InvitationTemplateCard[] }>(`/platform/invitation-templates/${encodeURIComponent(id)}`, { method: "DELETE" });
+    studioTemplates = templates.filter((item) => item.enabled);
+    emit();
+    return { ok: true, templates };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
 export async function savePlatformBank(input: PlatformBank): Promise<Outcome<{ bank: PlatformBank }>> {
   try {
     const { bank } = await api<{ bank: PlatformBank }>("/platform/bank", { method: "PUT", body: input });

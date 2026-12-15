@@ -37,6 +37,36 @@ function LetterFace() {
   );
 }
 
+function HoaBanTrangFace() {
+  return (
+    <div
+      className="relative flex h-full flex-col overflow-hidden text-center text-[#FAF6EF]"
+      style={{ background: "linear-gradient(to bottom right, #404A1D, #5a6628, #404A1D)" }}
+    >
+      <div className="pointer-events-none absolute inset-0 opacity-30" aria-hidden="true">
+        <span className="absolute left-2 top-6 text-[8px] text-[#e8b4b8]">♥</span>
+        <span className="absolute right-4 top-10 text-[6px] text-[#d9a3a8]">♥</span>
+        <span className="absolute bottom-8 left-6 text-[7px] text-[#e8b4b8]">♥</span>
+      </div>
+      <div className="relative z-10 mx-auto my-auto flex aspect-[26/21] w-[86%] flex-col items-center justify-center overflow-hidden rounded-md border border-white/60 bg-[#FAF6EF] px-6 pb-2 pt-2.5 shadow-[0_10px_24px_rgb(0_0_0/0.35)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/invitations/mau-2/hoa.webp" alt="" className="pointer-events-none absolute -left-[5%] -top-[6%] w-[30%] max-w-none rotate-180 object-contain" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/invitations/mau-2/hoa.webp" alt="" className="pointer-events-none absolute -bottom-[6%] -right-[5%] w-[30%] max-w-none object-contain" />
+        <span className="relative mb-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#4f5c45] text-[7px] text-white">♥</span>
+        <p className="relative font-cormorant text-[10px] leading-[1.05] text-[#3d4535]">
+          An
+          <span className="block text-[7px] leading-none">&amp;</span>
+          Minh
+        </p>
+        <p className="relative mt-0.5 font-cormorant text-[6px] text-[#5c6650]">26 tháng 04, 2026</p>
+        <p className="relative mt-1 font-cormorant text-[6px] text-[#5c6650]">Thân Mời</p>
+        <span className="relative mt-1 rounded-full bg-[#5a6849] px-2 py-0.5 font-lora text-[5px] text-[#FAF6EF]">Mở thiệp</span>
+      </div>
+    </div>
+  );
+}
+
 function VintageBurgundyFace() {
   return (
     <div
@@ -101,5 +131,6 @@ export function TemplateFace({ id }: { id: string }) {
   if (id === "golden-letter") return <LetterFace />;
   if (id === "traditional-wedding") return <TraditionalFace />;
   if (id === "vintage-burgundy") return <VintageBurgundyFace />;
+  if (id === "hoa-ban-trang") return <HoaBanTrangFace />;
   return <ClassicFace />;
 }

@@ -6,6 +6,7 @@ import { resolveInvitation } from "@/server/invitations";
 import { InvitationView } from "@/components/invitations/InvitationView";
 import { invitationTemplateId } from "@/lib/invitation-catalog";
 import { houseFromParam, houseLabel, HOUSES, invitationForHouse, TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
+import { HOA_BAN_TRANG_TEMPLATE_ID } from "@/lib/hoa-ban-trang-assets";
 import { VINTAGE_BURGUNDY_TEMPLATE_ID } from "@/lib/vintage-burgundy-assets";
 
 type Params = Promise<{ studio: string; slug: string }>;
@@ -71,7 +72,7 @@ export default async function InvitationPage({ params, searchParams }: { params:
   const background =
     template === "golden-letter"
       ? "bg-[#F7F1E7]"
-      : template === VINTAGE_BURGUNDY_TEMPLATE_ID
+      : template === VINTAGE_BURGUNDY_TEMPLATE_ID || template === HOA_BAN_TRANG_TEMPLATE_ID
         ? "bg-[#F6EFE4]"
         : template === TRADITIONAL_TEMPLATE_ID
           ? "bg-[#F8F3EC]"

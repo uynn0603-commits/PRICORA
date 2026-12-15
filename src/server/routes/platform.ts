@@ -21,7 +21,13 @@ import {
   type Usage,
   type UserRow,
 } from "../data";
-import { listInvitationTemplates, orderInvitationTemplates, saveInvitationTemplate, setInvitationTemplateCover } from "../invitation-templates";
+import {
+  deleteInvitationTemplate,
+  listInvitationTemplates,
+  orderInvitationTemplates,
+  saveInvitationTemplate,
+  setInvitationTemplateCover,
+} from "../invitation-templates";
 import { getPlatformMusic, hasPlatformMusicTable, listPlatformMusic, newMusicKey, parseMp3Upload } from "../platform-music";
 import { EMAIL_RE, planConflict, slugify, str, studioSlugError } from "../rules";
 import { deleteObjects, isImageObject, isValidKey, objectSize, presignUpload } from "../storage";
@@ -279,6 +285,15 @@ platformRoutes.put("/platform/invitation-templates/:id/cover", async (c) => {
   const templates = await asSystem((tx) => listInvitationTemplates(tx, false));
   const template = templates.find((item) => item.id === id);
   return c.json({ template });
+});
+
+platformRoutes.delete("/platform/invitation-templates/:id", async (c) => {
+  const id = c.req.param("id");
+  const deleted = await asSystem((tx) => deleteInvitationTemplate(tx, id));
+  if ("error" in deleted) return c.json({ error: deleted.error }, 422);
+  if (deleted.coverKey) await deleteObjects([deleted.coverKey]);
+  const templates = await asSystem((tx) => listInvitationTemplates(tx, false));
+  return c.json({ templates });
 });
 
 platformRoutes.get("/platform/music", async (c) => {

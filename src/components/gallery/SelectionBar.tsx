@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/format";
 import { photoSrc } from "@/lib/media";
 import { PHOTO_NOTE_MAX, type Photo } from "@/lib/types";
+import { confirmDelete } from "@/lib/overlay";
 import { ui } from "@/lib/ui";
 import { Icon } from "../ui/Icon";
 import {
@@ -183,7 +184,20 @@ function NoteSheet({ photos }: { photos: Photo[] }) {
             </div>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {saved ? (
-                <button type="button" onClick={() => removeRequest(photoId)} className={cn(ui.secondary, "h-12 text-rose-600 sm:h-10")}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void (async () => {
+                      const ok = await confirmDelete({
+                        title: "Xóa yêu cầu chỉnh ảnh?",
+                        message: "Ghi chú chỉnh sửa cho ảnh này sẽ bị xóa.",
+                        confirmText: "Xóa yêu cầu",
+                      });
+                      if (ok) removeRequest(photoId);
+                    })();
+                  }}
+                  className={cn(ui.secondary, "h-12 text-rose-600 sm:h-10")}
+                >
                   Xóa yêu cầu
                 </button>
               ) : null}

@@ -16,6 +16,7 @@ export interface ConfirmState {
   title: string;
   message: string;
   confirmText: string;
+  cancelText: string;
   danger: boolean;
   resolve: (value: boolean) => void;
 }
@@ -86,11 +87,13 @@ export function confirmDialog({
   title,
   message,
   confirmText = "Xác nhận",
+  cancelText = "Hủy",
   danger = false,
 }: {
   title: string;
   message: string;
   confirmText?: string;
+  cancelText?: string;
   danger?: boolean;
 }): Promise<boolean> {
   state.confirm?.resolve(false);
@@ -100,6 +103,7 @@ export function confirmDialog({
         title,
         message,
         confirmText,
+        cancelText,
         danger,
         resolve: (value) => {
           set({ confirm: null });
@@ -108,6 +112,19 @@ export function confirmDialog({
       },
     });
   });
+}
+
+/** Xác nhận trước khi xóa dữ liệu — luôn dùng modal, không gọi trực tiếp API xóa. */
+export function confirmDelete({
+  title,
+  message,
+  confirmText = "Xóa",
+}: {
+  title: string;
+  message: string;
+  confirmText?: string;
+}): Promise<boolean> {
+  return confirmDialog({ title, message, confirmText, danger: true });
 }
 
 export function openMenu(anchor: Element, items: MenuItem[]) {

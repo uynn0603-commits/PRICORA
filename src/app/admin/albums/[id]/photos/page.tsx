@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { cn, plural } from "@/lib/format";
 import { photoSrc } from "@/lib/media";
-import { confirmDialog, toast } from "@/lib/overlay";
+import { confirmDelete, confirmDialog, toast } from "@/lib/overlay";
 import {
   addPhotos,
   deletePhotos,
@@ -216,8 +216,16 @@ export default function PhotosPage() {
         onFiles={handleFiles}
         onRetry={retryUpload}
         onClearQueue={() => {
-          files.current.clear();
-          setQueue([]);
+          void (async () => {
+            const ok = await confirmDelete({
+              title: "Xóa danh sách tải lên?",
+              message: "Danh sách tiến trình tải ảnh sẽ được xóa khỏi màn hình. Ảnh đã tải thành công vẫn nằm trong album.",
+              confirmText: "Xóa danh sách",
+            });
+            if (!ok) return;
+            files.current.clear();
+            setQueue([]);
+          })();
         }}
       />
       <SelectionPanel album={album} filter={filtering ? selectionFilter : ""} onFilter={setSelectionFilter} />

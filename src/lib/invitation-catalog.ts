@@ -44,6 +44,14 @@ export const INVITATION_TEMPLATES: InvitationTemplateMeta[] = [
     swatch: { bg: "#F6EFE4", ink: "#4D1417", accent: "#B99A62" },
     featured: true,
   },
+  {
+    id: "hoa-ban-trang",
+    name: "Hoa ban trắng",
+    tagline: "White Jasmine",
+    description: "Nền xanh olive, thiệp kem với hoa ban hai góc và màn chờ Thân Mời.",
+    swatch: { bg: "#F6EFE4", ink: "#3D4535", accent: "#5A6849" },
+    featured: true,
+  },
 ];
 
 export function isInvitationTemplateId(id?: string): boolean {
@@ -75,6 +83,7 @@ export interface InvitationTemplateCard {
 
 const BUILTIN_COVERS: Partial<Record<string, string>> = {
   "vintage-burgundy": "/invitations/mau-1/envelope-cover.webp",
+  "hoa-ban-trang": "/invitations/mau-2/jasmine_white.webp",
 };
 
 export function codeTemplateCards(): InvitationTemplateCard[] {

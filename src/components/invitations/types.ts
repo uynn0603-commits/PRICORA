@@ -12,4 +12,6 @@ export interface InvitationViewProps {
   /** Platform template preview: điều khiển màn chờ (kéo theo modal, không reset khi đổi thiết bị). */
   entranceRevealed?: boolean;
   onEntranceReveal?: () => void;
+  /** Shell template đã có nút nhạc riêng (ví dụ Hoa ban trắng → Vintage). */
+  hideMusicButton?: boolean;
 }

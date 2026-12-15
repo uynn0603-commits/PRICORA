@@ -1,4 +1,5 @@
 import { emptyContent, TRADITIONAL_TEMPLATE_ID } from "@/lib/invitation-content";
+import { HOA_BAN_TRANG_TEMPLATE_ID } from "@/lib/hoa-ban-trang-assets";
 import { VINTAGE_BURGUNDY_TEMPLATE_ID } from "@/lib/vintage-burgundy-assets";
 import type { Invitation } from "@/lib/types";
 
@@ -34,7 +35,7 @@ export function demoInvitation(templateId: string): Invitation {
     bankQrKey: "",
   };
   const content =
-    templateId === TRADITIONAL_TEMPLATE_ID || templateId === VINTAGE_BURGUNDY_TEMPLATE_ID
+    templateId === TRADITIONAL_TEMPLATE_ID || templateId === VINTAGE_BURGUNDY_TEMPLATE_ID || templateId === HOA_BAN_TRANG_TEMPLATE_ID
       ? {
           ...emptyContent(),
           invitationTitle: "Thiệp cưới Minh Anh & Thùy Linh",

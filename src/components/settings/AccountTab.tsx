@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/format";
-import { toast } from "@/lib/overlay";
+import { confirmDelete, toast } from "@/lib/overlay";
 import { changeAvatar, currentUser, removeAvatar, updateAccount } from "@/lib/store";
 import { ui } from "@/lib/ui";
 import type { Reload } from "./types";
@@ -112,6 +112,12 @@ function AvatarPicker() {
   };
 
   const remove = async () => {
+    const ok = await confirmDelete({
+      title: "Gỡ ảnh đại diện?",
+      message: "Ảnh đại diện tài khoản sẽ bị xóa khỏi PICORA.",
+      confirmText: "Gỡ ảnh",
+    });
+    if (!ok) return;
     setBusy("remove");
     const result = await removeAvatar();
     setBusy("");

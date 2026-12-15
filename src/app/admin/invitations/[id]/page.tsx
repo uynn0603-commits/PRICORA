@@ -24,7 +24,8 @@ import { getInvitationTemplate, isInvitationTemplateId } from "@/lib/invitation-
 import { currentStudio, getAlbum, getAlbums, getPlan, invitationFillUrl, invitationList, invitationPath, invitationUrl, invitationsLoaded, loadInvitations, loadStudioTemplates, saveInvitation, studioTemplateList } from "@/lib/store";
 import type { InvitationStatus } from "@/lib/types";
 import { ui } from "@/lib/ui";
-import { VINTAGE_BURGUNDY_TEMPLATE_ID } from "@/lib/vintage-burgundy-assets";
+import { entranceCoverBackground, invitationHasEntrance } from "@/lib/invitation-entrance";
+import { HOA_BAN_TRANG_TEMPLATE_ID } from "@/lib/hoa-ban-trang-assets";
 import { useStore, useTitle } from "@/lib/use-store";
 
 const EMPTY: InvitationDraft = {
@@ -82,8 +83,9 @@ function InvitationPreviewModal({
   const [entranceRevealed, setEntranceRevealed] = useState(false);
   const onCloseRef = useRef(onClose);
   const frame = PREVIEW_DEVICES.find((item) => item.id === device) || PREVIEW_DEVICES[0];
-  const vintage = templateId === VINTAGE_BURGUNDY_TEMPLATE_ID;
-  const coverOpen = vintage && !entranceRevealed;
+  const hasEntrance = invitationHasEntrance(templateId);
+  const coverOpen = hasEntrance && !entranceRevealed;
+  const coverBg = entranceCoverBackground(templateId) || "#4a0e0e";
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -114,7 +116,7 @@ function InvitationPreviewModal({
             Xem trước thiết kế
           </h2>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {vintage && entranceRevealed ? (
+            {hasEntrance && entranceRevealed ? (
               <button type="button" onClick={() => setEntranceRevealed(false)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-line hover:bg-canvas">
                 Màn chờ
               </button>
@@ -142,14 +144,20 @@ function InvitationPreviewModal({
           </div>
         </div>
       </header>
-      <main className={cn("min-h-0 flex-1", coverOpen ? "overflow-hidden bg-[#4a0e0e]" : "overflow-y-auto bg-[#b3b0ab] [background-image:radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.07)_1px,transparent_0)] [background-size:20px_20px]")}>
+      <main
+        className={cn(
+          "min-h-0 flex-1",
+          coverOpen ? "overflow-hidden" : "overflow-y-auto bg-[#b3b0ab] [background-image:radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.07)_1px,transparent_0)] [background-size:20px_20px]",
+        )}
+        style={coverOpen ? { backgroundColor: coverBg } : undefined}
+      >
         <div
           className={cn("mx-auto min-h-full w-full transition-[max-width] duration-300 ease-out", coverOpen && "flex h-full flex-col")}
           style={{
             maxWidth: coverOpen && !frame.maxWidth ? "100%" : frame.maxWidth ? `${frame.maxWidth}px` : "1280px",
           }}
         >
-          {cloneElement(children, vintage ? { entranceRevealed, onEntranceReveal: () => setEntranceRevealed(true) } : undefined)}
+          {cloneElement(children, hasEntrance ? { entranceRevealed, onEntranceReveal: () => setEntranceRevealed(true) } : undefined)}
         </div>
       </main>
     </div>,
@@ -469,7 +477,7 @@ export default function InvitationEditorPage() {
                   <p className="text-sm text-mist">
                     {form.templateId === "golden-letter"
                       ? "Chọn tối đa 16 ảnh. Ảnh đầu mở đầu bức thư, các ảnh sau nằm trong tuyển tập."
-                      : form.templateId === "vintage-burgundy"
+                      : form.templateId === "vintage-burgundy" || form.templateId === HOA_BAN_TRANG_TEMPLATE_ID
                         ? "Chọn tối đa 16 ảnh. Ảnh đầu nổi trên phong bì Polaroid, các ảnh sau nằm trong album."
                         : "Chọn tối đa 16 ảnh. Ảnh đầu là ảnh bìa, ảnh thứ hai là ảnh cặp đôi, các ảnh sau xếp bên dưới lịch."}
                   </p>

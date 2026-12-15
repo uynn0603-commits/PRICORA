@@ -9,6 +9,7 @@ import { StudioHouseFields } from "./HouseFillCard";
 import { MusicUploadField } from "./MusicUploadField";
 import { CroppedPhoto } from "./CroppedPhoto";
 import { PhotoCropModal } from "./PhotoCropModal";
+import { confirmDelete } from "@/lib/overlay";
 import { PhotoPickThumb } from "./PhotoPickThumb";
 import { ShareImageField } from "./ShareImageField";
 import {
@@ -124,6 +125,36 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
   const setContent = (next: InvitationContent) => commit({ ...draft, content: next });
   const patch = (partial: Partial<InvitationDraft>) => commit({ ...draft, ...partial });
   const extraEvents = content.events.map((event, index) => ({ event, index })).filter(({ event }) => !FILL_EVENT_TYPES.has(event.type));
+
+  const removeEventAt = async (index: number) => {
+    const ok = await confirmDelete({
+      title: "Xóa sự kiện?",
+      message: "Sự kiện và mọi nội dung đã nhập sẽ bị gỡ khỏi thiệp.",
+      confirmText: "Xóa sự kiện",
+    });
+    if (!ok) return;
+    setContent({ ...content, events: content.events.filter((_, eventIndex) => eventIndex !== index) });
+  };
+
+  const removeInvitationPhoto = async (photoId: string) => {
+    const ok = await confirmDelete({
+      title: "Gỡ ảnh khỏi thiệp?",
+      message: "Ảnh sẽ không còn trong danh sách thiệp. Tệp ảnh vẫn nằm trong album.",
+      confirmText: "Gỡ ảnh",
+    });
+    if (!ok) return;
+    setContent({ ...content, photos: content.photos.filter((entry) => entry.photoId !== photoId) });
+  };
+
+  const removePlaceAt = async (index: number) => {
+    const ok = await confirmDelete({
+      title: "Xóa địa điểm?",
+      message: "Địa điểm và liên kết bản đồ sẽ bị gỡ khỏi thiệp.",
+      confirmText: "Xóa địa điểm",
+    });
+    if (!ok) return;
+    setContent({ ...content, places: content.places.filter((_, placeIndex) => placeIndex !== index) });
+  };
 
   const setFamily = (side: "brideFamily" | "groomFamily", key: keyof InvitationContent["brideFamily"], value: string) => {
     setContent({ ...content, [side]: { ...content[side], [key]: value } });
@@ -265,7 +296,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                             <button type="button" className={ui.ghost} aria-label="Đưa xuống" onClick={() => setContent({ ...content, events: moveItem(content.events, index, 1) })}>
                               <Icon name="chevron-down" className="h-4 w-4" />
                             </button>
-                            <button type="button" className={ui.ghost} aria-label="Xóa sự kiện" onClick={() => setContent({ ...content, events: content.events.filter((_, eventIndex) => eventIndex !== index) })}>
+                            <button type="button" className={ui.ghost} aria-label="Xóa sự kiện" onClick={() => void removeEventAt(index)}>
                               <Icon name="trash-2" className="h-4 w-4" />
                             </button>
                           </span>
@@ -343,7 +374,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                               <button type="button" className={ui.ghost} aria-label="Đưa lên" onClick={() => setContent({ ...content, photos: moveItem(content.photos, index, -1) })}>
                                 <Icon name="chevron-down" className="h-4 w-4 rotate-180" />
                               </button>
-                              <button type="button" className={ui.ghost} aria-label="Xóa ảnh" onClick={() => setContent({ ...content, photos: content.photos.filter((entry) => entry.photoId !== item.photoId) })}>
+                              <button type="button" className={ui.ghost} aria-label="Xóa ảnh" onClick={() => void removeInvitationPhoto(item.photoId)}>
                                 <Icon name="trash-2" className="h-4 w-4" />
                               </button>
                             </span>
@@ -362,7 +393,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                             crop={content.photoCrops[photo.id]}
                             onToggle={() => {
                               if (selected) {
-                                setContent({ ...content, photos: content.photos.filter((item) => item.photoId !== photo.id) });
+                                void removeInvitationPhoto(photo.id);
                                 return;
                               }
                               if (content.photos.length >= LIMITS.photos) return;
@@ -405,7 +436,7 @@ export function TraditionalForm({ draft, albums, photos, errors, onChange, marks
                             <button type="button" className={ui.ghost} aria-label="Đưa xuống" onClick={() => setContent({ ...content, places: moveItem(content.places, index, 1) })}>
                               <Icon name="chevron-down" className="h-4 w-4" />
                             </button>
-                            <button type="button" className={ui.ghost} aria-label="Xóa địa điểm" onClick={() => setContent({ ...content, places: content.places.filter((_, placeIndex) => placeIndex !== index) })}>
+                            <button type="button" className={ui.ghost} aria-label="Xóa địa điểm" onClick={() => void removePlaceAt(index)}>
                               <Icon name="trash-2" className="h-4 w-4" />
                             </button>
                           </span>

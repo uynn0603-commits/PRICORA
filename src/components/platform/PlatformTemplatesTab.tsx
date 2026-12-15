@@ -4,9 +4,16 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { TemplateFace } from "@/components/invitations/TemplateFaces";
 import { Icon } from "@/components/ui/Icon";
 import type { InvitationTemplateCard } from "@/lib/invitation-catalog";
-import { toast } from "@/lib/overlay";
+import { confirmDelete, toast } from "@/lib/overlay";
 import { TemplateInvitationPreviewModal } from "@/components/platform/TemplateInvitationPreviewModal";
-import { changeTemplateCover, loadPlatformTemplates, orderPlatformTemplates, removeTemplateCover, savePlatformTemplate } from "@/lib/store";
+import {
+  changeTemplateCover,
+  deletePlatformTemplate,
+  loadPlatformTemplates,
+  orderPlatformTemplates,
+  removeTemplateCover,
+  savePlatformTemplate,
+} from "@/lib/store";
 import { ui } from "@/lib/ui";
 
 function TemplateCard({
@@ -20,6 +27,7 @@ function TemplateCard({
   onDrop,
   onPreview,
   onSaved,
+  onDeleted,
 }: {
   template: InvitationTemplateCard;
   busy: boolean;
@@ -31,6 +39,7 @@ function TemplateCard({
   onDrop: () => void;
   onPreview: () => void;
   onSaved: (template: InvitationTemplateCard) => void;
+  onDeleted: (id: string) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLElement>(null);
@@ -70,12 +79,35 @@ function TemplateCard({
   };
 
   const clearCover = async () => {
+    const ok = await confirmDelete({
+      title: "Gỡ ảnh đại diện?",
+      message: "Ảnh đại diện tùy chỉnh của mẫu sẽ bị xóa. Studio sẽ thấy ảnh mặc định trong gói thiết kế.",
+      confirmText: "Gỡ ảnh",
+    });
+    if (!ok) return;
     setSaving(true);
     const result = await removeTemplateCover(template.id);
     setSaving(false);
     if (!result.ok) return toast(result.error, "error");
     onSaved(result.template);
     toast("Đã gỡ ảnh đại diện");
+  };
+
+  const removeTemplate = async () => {
+    const label = name.trim() || template.name;
+    const ok = await confirmDelete({
+      title: `Xóa mẫu “${label}”?`,
+      message:
+        "Mẫu sẽ biến mất khỏi danh sách studio. Thiệp đã tạo với mẫu này vẫn mở bình thường; studio không thể chọn mẫu cho thiệp mới.",
+      confirmText: "Xóa mẫu",
+    });
+    if (!ok) return;
+    setSaving(true);
+    const result = await deletePlatformTemplate(template.id);
+    setSaving(false);
+    if (!result.ok) return toast(result.error, "error");
+    onDeleted(template.id);
+    toast("Đã xóa mẫu thiệp");
   };
 
   const locked = busy || saving;
@@ -198,6 +230,9 @@ function TemplateCard({
             </span>
             Xem mẫu thiệp
           </button>
+          <button type="button" className={`${ui.ghost} shrink-0 text-rose-600 hover:bg-rose-500/10`} disabled={locked} onClick={() => void removeTemplate()}>
+            <Icon name="trash-2" className="h-4 w-4" /> Xóa mẫu
+          </button>
         </div>
       </div>
     </article>
@@ -273,6 +308,10 @@ export function PlatformTemplatesTab() {
             void reorder(from, template.id);
           }}
           onSaved={(saved) => setItems((current) => (current || []).map((item) => (item.id === saved.id ? saved : item)))}
+          onDeleted={(id) => {
+            setItems((current) => (current || []).filter((item) => item.id !== id));
+            setPreview((current) => (current?.id === id ? null : current));
+          }}
         />
       ))}
     </div>

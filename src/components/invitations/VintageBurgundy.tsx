@@ -445,6 +445,7 @@ export function VintageBurgundy({
   preview = false,
   entranceRevealed,
   onEntranceReveal,
+  hideMusicButton = false,
 }: InvitationViewProps) {
   const entranceControlled = entranceRevealed !== undefined;
   const [openLocal, setOpenLocal] = useState(false);
@@ -851,7 +852,9 @@ export function VintageBurgundy({
         </div>
       ) : null}
 
-      <MusicButton ref={musicRef} url={invitation.musicUrl} variant="vintage" visible={open} className={musicClass} />
+      {hideMusicButton ? null : (
+        <MusicButton ref={musicRef} url={invitation.musicUrl} variant="vintage" visible={open} className={musicClass} />
+      )}
     </article>
   );
 }

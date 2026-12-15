@@ -245,6 +245,10 @@ select:disabled {
   font-family: "Dancing Script", "Cormorant Garamond", cursive;
 }
 
+@utility font-great-vibes {
+  font-family: "Great Vibes", "Dancing Script", cursive;
+}
+
 @utility font-inter {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }

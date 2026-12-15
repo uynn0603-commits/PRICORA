@@ -5,6 +5,7 @@ import { closeMenu, closeModal, getOverlay, subscribeOverlay, type MenuState } f
 import { ui } from "@/lib/ui";
 import { cn } from "@/lib/format";
 import { Icon } from "./Icon";
+import { ConfirmModal } from "./ConfirmModal";
 
 const SERVER_STATE = { toasts: [], confirm: null, menu: null, modal: null };
 
@@ -55,7 +56,18 @@ export function OverlayHost() {
           </div>
         </div>
       )}
-      {state.confirm && <Confirm />}
+      {state.confirm ? (
+        <ConfirmModal
+          open
+          title={state.confirm.title}
+          message={state.confirm.message}
+          confirmText={state.confirm.confirmText}
+          cancelText={state.confirm.cancelText}
+          danger={state.confirm.danger}
+          onCancel={() => state.confirm!.resolve(false)}
+          onConfirm={() => state.confirm!.resolve(true)}
+        />
+      ) : null}
       {state.toasts.length > 0 && (
         <div className="pointer-events-none fixed bottom-[calc(1rem+var(--toast-offset,0px))] right-4 z-[80] flex w-[min(100%-2rem,380px)] flex-col gap-2">
           {state.toasts.map((item) => (
@@ -74,40 +86,6 @@ export function OverlayHost() {
         </div>
       )}
     </>
-  );
-}
-
-function Confirm() {
-  const confirm = getOverlay().confirm!;
-  const okRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    okRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") confirm.resolve(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [confirm]);
-  return (
-    <div
-      className="fixed inset-0 z-[78] grid place-items-center bg-ink/40 px-4"
-      onClick={(event) => event.target === event.currentTarget && confirm.resolve(false)}
-    >
-      <div className="w-full max-w-md rounded-2xl bg-surface p-6" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-        <h2 id="confirm-title" className="text-lg font-semibold tracking-tight">
-          {confirm.title}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-mist">{confirm.message}</p>
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className={ui.secondary} onClick={() => confirm.resolve(false)}>
-            Hủy
-          </button>
-          <button ref={okRef} type="button" className={confirm.danger ? ui.danger : ui.primary} onClick={() => confirm.resolve(true)}>
-            {confirm.confirmText}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 

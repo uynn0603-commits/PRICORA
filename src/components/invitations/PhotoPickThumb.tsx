@@ -3,7 +3,7 @@
 import { CroppedPhoto } from "@/components/invitations/CroppedPhoto";
 import { Icon } from "@/components/ui/Icon";
 import { photoSrc } from "@/lib/media";
-import { openMenu } from "@/lib/overlay";
+import { confirmDelete, openMenu } from "@/lib/overlay";
 import type { PhotoCrop } from "@/lib/invitation-content";
 import type { Photo } from "@/lib/types";
 
@@ -46,7 +46,25 @@ export function PhotoPickThumb({
           event.stopPropagation();
           openMenu(event.currentTarget, [
             { label: crop ? "Cắt lại" : "Cắt ảnh", icon: "expand", onClick: onCrop },
-            ...(crop ? [{ label: "Gỡ cắt", icon: "x", danger: true, onClick: onClearCrop }] : []),
+            ...(crop
+              ? [
+                  {
+                    label: "Gỡ cắt",
+                    icon: "x",
+                    danger: true,
+                    onClick: () => {
+                      void (async () => {
+                        const ok = await confirmDelete({
+                          title: "Gỡ vùng cắt ảnh?",
+                          message: "Ảnh sẽ hiển thị lại toàn khung gốc trên thiệp.",
+                          confirmText: "Gỡ cắt",
+                        });
+                        if (ok) onClearCrop();
+                      })();
+                    },
+                  },
+                ]
+              : []),
           ]);
         }}
       >
