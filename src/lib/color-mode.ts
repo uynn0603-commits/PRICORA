@@ -28,7 +28,11 @@ function isEmbeddedPreview(): boolean {
   return new URLSearchParams(location.search).get("embed") === "1";
 }
 
-/** Guest pages and embedded previews keep their own art direction (always light tokens). */
+/** Marketing pages follow the saved light/dark choice. Guest galleries keep their own art direction. */
+export function isMarketingRoute(pathname: string): boolean {
+  return pathname === "/" || pathname === "/dieu-khoan" || pathname === "/bao-mat";
+}
+
 export function isColorModeRoute(pathname: string): boolean {
   if (pathname.startsWith("/s/") || pathname.startsWith("/i/") || pathname.startsWith("/f/") || pathname.startsWith("/mau-thiep")) return false;
   if (isEmbeddedPreview()) return false;
@@ -41,7 +45,8 @@ export function applyColorMode(mode?: ColorMode) {
   document.documentElement.classList.toggle("dark", dark);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", dark ? "#16141C" : "#F8F8FC");
+  const marketing = typeof location !== "undefined" && isMarketingRoute(location.pathname);
+  if (meta) meta.setAttribute("content", dark ? (marketing ? "#12110E" : "#16141C") : marketing ? "#FFFFFF" : "#F8F8FC");
 }
 
 export function initColorModeListener() {
@@ -54,4 +59,4 @@ export function initColorModeListener() {
 }
 
 /** Inline in root layout to avoid flash before hydration. */
-export const COLOR_MODE_BOOTSTRAP = `(function(){try{var p=location.pathname;if(p.indexOf('/s/')===0||p.indexOf('/i/')===0||p.indexOf('/f/')===0)return;if(location.search.indexOf('embed=1')!==-1)return;var m=localStorage.getItem('${STORAGE_KEY}')||'system';var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+export const COLOR_MODE_BOOTSTRAP = `(function(){try{var p=location.pathname;if(p.indexOf('/s/')===0||p.indexOf('/i/')===0||p.indexOf('/f/')===0||p.indexOf('/mau-thiep')===0)return;if(location.search.indexOf('embed=1')!==-1)return;var m=localStorage.getItem('${STORAGE_KEY}')||'system';var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;

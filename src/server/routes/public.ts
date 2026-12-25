@@ -1,8 +1,9 @@
 import { Hono, type Context } from "hono";
 import { PHOTO_NOTE_MAX, type Album, type PhotoEdit } from "@/lib/types";
 import type { AppEnv } from "../auth";
-import { safeEqual } from "../crypto";
+import { newId, safeEqual } from "../crypto";
 import { asSystem } from "../db";
+import { str } from "../rules";
 import { findStudioBySlug } from "../data";
 import { albumToken, resolveGallery } from "../gallery";
 
@@ -105,6 +106,45 @@ publicRoutes.post("/public/:studio/:album/unlock", async (c) => {
     }
     return c.json({ token: albumToken(album) });
   });
+});
+
+const DEMO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEMO_PHONE = /^\+?[0-9][0-9\s.-]{7,18}$/;
+const demoPosts = new Map<string, { count: number; until: number }>();
+
+function tooManyDemos(key: string): boolean {
+  const now = Date.now();
+  const entry = demoPosts.get(key);
+  if (!entry || entry.until < now) {
+    demoPosts.set(key, { count: 1, until: now + WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 5;
+}
+
+publicRoutes.post("/public/demo-requests", async (c) => {
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (tooManyDemos(ip)) return c.json({ error: "Bạn vừa gửi vài yêu cầu. Vui lòng thử lại sau ít phút." }, 429);
+  const body = await c.req.json().catch(() => ({}));
+  const studioName = str(body.studioName, 80);
+  const contactName = str(body.contactName, 80);
+  const phone = str(body.phone, 20);
+  const email = str(body.email, 120).toLowerCase();
+  const preferredTime = str(body.preferredTime, 120);
+  const note = str(body.note, 500);
+  const errors: Record<string, string> = {};
+  if (studioName.length < 2) errors.studioName = "Nhập tên studio.";
+  if (contactName.length < 2) errors.contactName = "Nhập người liên hệ.";
+  if (!DEMO_PHONE.test(phone)) errors.phone = "Số điện thoại chưa đúng.";
+  if (!DEMO_EMAIL.test(email)) errors.email = "Email chưa đúng.";
+  if (preferredTime.length < 2) errors.preferredTime = "Cho biết thời gian mong muốn.";
+  if (Object.keys(errors).length) return c.json({ error: "Vui lòng kiểm tra lại thông tin.", errors }, 422);
+  const id = newId("demo");
+  await asSystem((tx) => tx`
+    insert into demo_requests (id, studio_name, contact_name, phone, email, preferred_time, note)
+    values (${id}, ${studioName}, ${contactName}, ${phone}, ${email}, ${preferredTime}, ${note})`);
+  return c.json({ id }, 201);
 });
 
 // Links from before studios existed were /gallery/:slug.

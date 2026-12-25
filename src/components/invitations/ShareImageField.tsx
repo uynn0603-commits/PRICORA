@@ -35,7 +35,7 @@ export function ShareImageField({
   return (
     <div>
       <p className={ui.label}>Ảnh chia sẻ (mạng xã hội)</p>
-      <p className="mb-2 text-xs text-mist">Ảnh vuông hiện khi gửi link Zalo / Facebook. Có thể khác ảnh bìa thiệp.</p>
+      <p className="mb-2 text-xs text-mist">Chọn một ảnh trong album, rồi cắt theo lưới 3×3. Ảnh vuông này hiện khi gửi link Zalo / Facebook.</p>
       <div className="flex flex-wrap items-start gap-3">
         <button
           type="button"
@@ -78,7 +78,7 @@ export function ShareImageField({
       </div>
       {picking ? (
         <div className="mt-3 rounded-xl border border-line bg-canvas p-3">
-          <p className="mb-2 text-xs font-semibold text-mist">Chọn ảnh rồi cắt khung vuông</p>
+          <p className="mb-2 text-xs font-semibold text-mist">Chọn ảnh trong lưới, rồi canh khung cắt</p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
             {photos.map((photo) => (
               <button

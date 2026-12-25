@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/format";
 import { musicSrc } from "@/lib/invitation-content";
 
@@ -40,6 +40,7 @@ export const MusicButton = forwardRef<
   const stopTimer = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const [progress, setProgress] = useState(0);
   const src = musicSrc(url);
 
   useImperativeHandle(ref, () => ({
@@ -70,8 +71,25 @@ export const MusicButton = forwardRef<
     void node.play();
   };
 
+  const syncProgress = () => {
+    const node = audio.current;
+    if (!node || !Number.isFinite(node.duration) || node.duration <= 0) return;
+    setProgress(node.currentTime / node.duration);
+  };
+
+  const seek = (event: MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    const node = audio.current;
+    if (!node || !Number.isFinite(node.duration) || node.duration <= 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(rect.width, 1)));
+    node.currentTime = ratio * node.duration;
+    setProgress(ratio);
+  };
+
   const vintage = variant === "vintage";
   const showEq = playing || stopping;
+  const ring = 2 * Math.PI * 16;
 
   return (
     <>
@@ -85,6 +103,8 @@ export const MusicButton = forwardRef<
           setPlaying(true);
         }}
         onPause={() => setPlaying(false)}
+        onTimeUpdate={syncProgress}
+        onLoadedMetadata={syncProgress}
       />
       {visible ? (
         <button
@@ -95,11 +115,46 @@ export const MusicButton = forwardRef<
           className={
             vintage
               ? cn("vb-music-btn", playing && "is-playing", stopping && "is-stopping", className)
-              : className ||
-                "fixed bottom-5 right-5 z-20 rounded-full border border-[#E4D8C8] bg-[#FBF7F2]/95 px-4 py-2 text-[12px] font-semibold tracking-wide text-[#2C241C] shadow-sm"
+              : cn(
+                  "inline-flex items-center gap-2.5",
+                  className ||
+                    "fixed bottom-5 right-5 z-20 rounded-full border border-[#E4D8C8] bg-[#FBF7F2]/95 px-3 py-2 text-[12px] font-semibold tracking-wide text-[#2C241C] shadow-sm",
+                )
           }
         >
-          {vintage ? (showEq ? <EqualizerIcon /> : <NoteIcon />) : playing ? "Tắt nhạc" : "Bật nhạc"}
+          {vintage ? (
+            <>
+              <svg viewBox="0 0 36 36" className="pointer-events-none absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] -rotate-90" aria-hidden="true">
+                <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${progress * ring} ${ring}`}
+                />
+              </svg>
+              {showEq ? <EqualizerIcon /> : <NoteIcon />}
+            </>
+          ) : (
+            <>
+              <span>{playing ? "Tắt nhạc" : "Bật nhạc"}</span>
+              <span
+                role="slider"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+                aria-label="Thanh chạy nhạc"
+                className="relative h-1 w-14 overflow-hidden rounded-full bg-current/20"
+                onClick={seek}
+              >
+                <span className="absolute inset-y-0 left-0 bg-current" style={{ width: `${progress * 100}%` }} />
+              </span>
+            </>
+          )}
         </button>
       ) : null}
     </>

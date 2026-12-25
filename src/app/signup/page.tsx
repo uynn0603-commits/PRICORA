@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHero } from "@/components/auth/AuthHero";
@@ -27,9 +27,16 @@ export default function SignupPage() {
   const [slugEdited, setSlugEdited] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [chosenPlan, setChosenPlan] = useState("");
+
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get("plan");
+    if (plan === "pro" || plan === "business") setChosenPlan(plan);
+  }, []);
 
   if (redirecting) return null;
   const free = getPlanById("free");
+  const chosen = chosenPlan ? getPlanById(chosenPlan) : null;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,7 +57,7 @@ export default function SignupPage() {
       return;
     }
     toast(`Chào mừng ${result.studioName} đến với PICORA`);
-    router.push("/admin");
+    router.push(chosenPlan ? "/admin/settings?tab=plan" : "/admin");
   };
 
   return (
@@ -64,6 +71,7 @@ export default function SignupPage() {
           <h1 className="mt-8 text-[32px] font-semibold tracking-tight lg:mt-0">Tạo studio mới</h1>
           <p className="mt-2 text-sm text-mist">
             Bắt đầu với gói Miễn phí: {formatBytes(free.storage)} lưu trữ, {free.albums} album, {free.members} thành viên. Không cần thẻ thanh toán.
+            {chosen && chosen.id !== "free" ? ` Bạn đang chọn gói ${chosen.name}. Sau khi tạo studio, PICORA mở trang nâng cấp để hoàn tất.` : ""}
           </p>
           <form ref={formRef} id="signup-form" className="mt-8 space-y-4" noValidate onSubmit={submit}>
             <TextField

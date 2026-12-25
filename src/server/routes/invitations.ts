@@ -8,11 +8,12 @@ import { requireActivePlan, requireStudio, studioOf, type AppEnv } from "../auth
 import { newId } from "../crypto";
 import { asStudio, asSystem, postgresUserError, type Tx } from "../db";
 import { listPlatformMusic } from "../platform-music";
+import { hasStudioMusicTable, listStudioMusic, saveStudioMusic } from "../studio-music";
 import { studioUsage } from "../data";
 import { listInvitationTemplates, templateSelectable } from "../invitation-templates";
 import { resolveFillInvitation, resolveInvitation, toInvitation, type InvitationRow } from "../invitations";
 import { DATE_RE, slugify, str } from "../rules";
-import { deleteObjects, isImageObject, isValidKey, presignUpload } from "../storage";
+import { deleteObjects, isImageObject, isValidKey, objectSize, presignUpload } from "../storage";
 
 export const invitationRoutes = new Hono<AppEnv>();
 
@@ -271,7 +272,12 @@ invitationRoutes.put("/invitations/:id", async (c) => {
         const previous = normalizeContent(existing.content);
         await deleteObjects([...replacedGiftKeys(previous, input.content), ...replacedShareKeys(previous, input.content)]);
       }
-      if (existing.musicUrl !== input.music_url && isStudioMusicKey(studioId, existing.musicUrl)) await deleteObjects([existing.musicUrl]);
+      if (existing.musicUrl !== input.music_url && isStudioMusicKey(studioId, existing.musicUrl)) {
+        const listed = (await hasStudioMusicTable(tx))
+          ? await tx`select 1 from studio_music where storage_key = ${existing.musicUrl}`
+          : [];
+        if (!listed.length) await deleteObjects([existing.musicUrl]);
+      }
       return c.json({ invitation: toInvitation(row) });
     });
   } catch (error) {
@@ -398,8 +404,24 @@ invitationRoutes.post("/invitations/music", async (c) => {
 });
 
 invitationRoutes.get("/invitations/music-library", async (c) => {
+  const { studioId } = studioOf(c);
   const tracks = await asSystem((tx) => listPlatformMusic(tx, true));
-  return c.json({ tracks });
+  const studioTracks = await asStudio(studioId, (tx) => listStudioMusic(tx));
+  return c.json({ tracks, studioTracks });
+});
+
+invitationRoutes.post("/invitations/studio-music", async (c) => {
+  const { studioId } = studioOf(c);
+  const body = await c.req.json().catch(() => ({}));
+  const key = str(body.key, 200);
+  const title = str(body.title, 80);
+  if (!title) return c.json({ error: "Vui lòng nhập tên bài hát." }, 422);
+  if (!key.startsWith(`studios/${studioId}/invitations/music-`) || !isStoredMusic(key)) return c.json({ error: "File nhạc không hợp lệ." }, 422);
+  const size = await objectSize(key);
+  if (!size) return c.json({ error: "Chưa nhận được file nhạc. Hãy tải lại." }, 422);
+  const track = await asStudio(studioId, (tx) => saveStudioMusic(tx, studioId, { title, key }));
+  if (!track) return c.json({ error: "Cơ sở dữ liệu chưa cập nhật. Chạy npm run db:migrate rồi thử lại." }, 500);
+  return c.json({ track }, 201);
 });
 
 function giftKeysError(studioId: string, content: InvitationContent): string | null {

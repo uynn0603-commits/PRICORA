@@ -230,7 +230,8 @@ export default function SharePage() {
               <dd className="font-medium">{album.allowDownload === false ? "Tắt" : "Cho phép"}</dd>
             </div>
           </dl>
-          <Link href={`/admin/albums/${album.id}/photos`} className={cn(ui.secondary, "mt-6 w-full")}>
+          <Link href={`/admin/albums/${album.id}/photos`} className={cn(ui.primary, "mt-6 w-full")}>
+            <Icon name="upload" className="h-4 w-4" />
             Quản lý ảnh
           </Link>
         </aside>

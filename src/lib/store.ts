@@ -989,18 +989,25 @@ export async function uploadShareImage(file: File): Promise<string> {
   return intent.key;
 }
 
-export async function uploadInvitationMusic(file: File): Promise<string> {
-  const intent = await api<{ key: string; uploadUrl: string }>("/invitations/music", { body: { name: file.name, type: file.type, size: file.size } });
-  await withRetry(() => uploadFile(intent.uploadUrl, file));
-  return intent.key;
+export function songTitleFromFile(name: string): string {
+  const base = name.replace(/\.mp3$/i, "").replace(/\s+/g, " ").trim();
+  return base.slice(0, 80) || "Bài hát của studio";
 }
 
-export async function loadMusicLibrary(): Promise<PlatformMusicTrack[]> {
+export async function uploadInvitationMusic(file: File): Promise<PlatformMusicTrack> {
+  const title = songTitleFromFile(file.name);
+  const intent = await api<{ key: string; uploadUrl: string }>("/invitations/music", { body: { name: file.name, type: file.type, size: file.size } });
+  await withRetry(() => uploadFile(intent.uploadUrl, file));
+  const { track } = await api<{ track: PlatformMusicTrack }>("/invitations/studio-music", { body: { key: intent.key, title } });
+  return track;
+}
+
+export async function loadMusicLibrary(): Promise<{ tracks: PlatformMusicTrack[]; studioTracks: PlatformMusicTrack[] }> {
   try {
-    const { tracks } = await api<{ tracks: PlatformMusicTrack[] }>("/invitations/music-library");
-    return tracks;
+    const data = await api<{ tracks: PlatformMusicTrack[]; studioTracks?: PlatformMusicTrack[] }>("/invitations/music-library");
+    return { tracks: data.tracks || [], studioTracks: data.studioTracks || [] };
   } catch {
-    return [];
+    return { tracks: [], studioTracks: [] };
   }
 }
 

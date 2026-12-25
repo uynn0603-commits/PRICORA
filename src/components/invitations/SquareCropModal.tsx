@@ -104,7 +104,7 @@ export function SquareCropModal({
         <h2 id="share-crop-title" className="text-lg font-semibold tracking-tight">
           Cắt ảnh chia sẻ
         </h2>
-        <p className="mt-1 text-sm text-mist">Khung vuông 1:1 — kéo để chỉnh vị trí, kéo thanh để phóng to.</p>
+        <p className="mt-1 text-sm text-mist">Khung vuông 1:1, lưới 3×3 để canh chủ thể. Kéo ảnh để đổi vị trí, kéo thanh để phóng to.</p>
         <div
           className="relative mx-auto mt-4 overflow-hidden rounded-2xl bg-canvas ring-1 ring-line"
           style={{ width: VIEW, height: VIEW, touchAction: "none" }}
@@ -143,7 +143,14 @@ export function SquareCropModal({
           ) : (
             <div className="grid h-full place-items-center text-sm text-mist">Đang tải ảnh…</div>
           )}
-          <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_2px_rgba(255,255,255,0.85)]" />
+          <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_0_2px_rgba(255,255,255,0.9)]" aria-hidden="true">
+            {[1, 2].map((line) => (
+              <span key={`v${line}`} className="absolute inset-y-0 w-px bg-white/85 shadow-[0_0_0_0.5px_rgba(0,0,0,0.45)]" style={{ left: `${(line * 100) / 3}%` }} />
+            ))}
+            {[1, 2].map((line) => (
+              <span key={`h${line}`} className="absolute inset-x-0 h-px bg-white/85 shadow-[0_0_0_0.5px_rgba(0,0,0,0.45)]" style={{ top: `${(line * 100) / 3}%` }} />
+            ))}
+          </div>
         </div>
         <label className="mt-4 block text-sm text-mist">
           Phóng to

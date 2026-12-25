@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { BROKEN_IMAGE } from "@/lib/media";
 import { closeTransient } from "@/lib/overlay";
-import { applyColorMode, initColorModeListener, isColorModeRoute } from "@/lib/color-mode";
+import { applyColorMode, initColorModeListener, isColorModeRoute, isMarketingRoute } from "@/lib/color-mode";
 import { applyBrand, getSettings, hydrate, studioBySlug } from "@/lib/store";
 import { closeLightbox, LightboxHost } from "./gallery/PhotoLightbox";
 import { OverlayHost } from "./ui/OverlayHost";
@@ -19,7 +19,7 @@ export function ClientRoot({ children }: { children: ReactNode }) {
     void hydrate().then(() => {
       if (isColorModeRoute(location.pathname)) {
         applyColorMode();
-        applyBrand(getSettings());
+        if (!isMarketingRoute(location.pathname)) applyBrand(getSettings());
       } else {
         document.documentElement.classList.remove("dark");
         document.documentElement.style.colorScheme = "light";
@@ -46,7 +46,7 @@ export function ClientRoot({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("is-embedded", new URLSearchParams(location.search).get("embed") === "1");
     if (isColorModeRoute(pathname)) {
       applyColorMode();
-      applyBrand(getSettings());
+      if (!isMarketingRoute(pathname)) applyBrand(getSettings());
       return initColorModeListener();
     }
     document.documentElement.classList.remove("dark");
@@ -58,12 +58,13 @@ export function ClientRoot({ children }: { children: ReactNode }) {
     return undefined;
   }, [pathname]);
 
-  if (!mounted) return null;
+  const immediate = pathname === "/" || pathname === "/dieu-khoan" || pathname === "/bao-mat";
+  if (!mounted && !immediate) return null;
   return (
     <>
       <Suspense fallback={null}>{children}</Suspense>
-      <OverlayHost />
-      <LightboxHost />
+      {mounted ? <OverlayHost /> : null}
+      {mounted ? <LightboxHost /> : null}
     </>
   );
 }
